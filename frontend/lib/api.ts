@@ -1,0 +1,93 @@
+/**
+ * FabricMind — Typed API client for the FastAPI backend.
+ */
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+export interface Source {
+  title: string;
+  url: string;
+  category: string;
+  heading: string;
+  score: number;
+}
+
+export interface ChatResponse {
+  answer: string;
+  sources: Source[];
+  session_id: string;
+}
+
+export interface Session {
+  id: string;
+  title: string;
+  created_at: string;
+}
+
+export interface Message {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  sources: Source[];
+  created_at: string;
+}
+
+export interface Category {
+  category: string;
+  doc_count: number;
+}
+
+export async function sendMessage(
+  message: string,
+  sessionId: string | null,
+  category: string | null
+): Promise<ChatResponse> {
+  const resp = await fetch(`${API_URL}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message,
+      session_id: sessionId,
+      category,
+    }),
+  });
+  if (!resp.ok) {
+    const error = await resp.text();
+    throw new Error(`Chat request failed: ${error}`);
+  }
+  return resp.json();
+}
+
+export async function getSessions(): Promise<Session[]> {
+  try {
+    const resp = await fetch(`${API_URL}/sessions`);
+    if (!resp.ok) return [];
+    return resp.json();
+  } catch {
+    return [];
+  }
+}
+
+export async function getSessionMessages(sessionId: string): Promise<Message[]> {
+  try {
+    const resp = await fetch(`${API_URL}/sessions/${sessionId}/messages`);
+    if (!resp.ok) return [];
+    return resp.json();
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteSession(sessionId: string): Promise<void> {
+  await fetch(`${API_URL}/sessions/${sessionId}`, { method: "DELETE" });
+}
+
+export async function getCategories(): Promise<Category[]> {
+  try {
+    const resp = await fetch(`${API_URL}/categories`);
+    if (!resp.ok) return [];
+    return resp.json();
+  } catch {
+    return [];
+  }
+}
