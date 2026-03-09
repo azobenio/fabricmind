@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getSessions, deleteSession, Session } from "@/lib/api";
+import { MessageSquare, Trash2 } from "lucide-react";
 
 interface Props {
   currentSessionId: string | null;
@@ -31,19 +32,23 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
       {sessions.length === 0 ? (
         <p className="empty-text">No conversations yet</p>
       ) : (
-        sessions.map((session) => (
+        sessions.map((session, i) => (
           <button
             key={session.id}
             className={`session-btn ${currentSessionId === session.id ? "active" : ""}`}
             onClick={() => onSelectSession(session.id)}
+            style={{ animationDelay: `${i * 40}ms` }}
           >
+            <span className="session-icon">
+              <MessageSquare size={14} />
+            </span>
             <span className="session-title">{session.title}</span>
             <button
               className="delete-btn"
               onClick={(e) => handleDelete(e, session.id)}
               title="Delete"
             >
-              &times;
+              <Trash2 size={14} />
             </button>
           </button>
         ))
@@ -71,23 +76,35 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
         .session-btn {
           display: flex;
           align-items: center;
-          gap: 6px;
+          gap: 8px;
           width: 100%;
           padding: 8px 10px;
           background: none;
           border: none;
-          border-radius: 6px;
+          border-radius: 8px;
           color: var(--text-primary);
           font-size: 0.85rem;
           cursor: pointer;
           text-align: left;
-          transition: background 0.15s;
+          transition: background 0.2s var(--ease-out-expo),
+                      transform 0.2s var(--ease-out-expo);
+          animation: fadeIn 0.3s var(--ease-out-expo) both;
         }
         .session-btn:hover {
           background: var(--bg-tertiary);
+          transform: translateX(2px);
         }
         .session-btn.active {
           background: var(--accent-dim);
+          color: var(--accent);
+        }
+        .session-icon {
+          color: var(--text-secondary);
+          display: flex;
+          align-items: center;
+          flex-shrink: 0;
+        }
+        .session-btn.active .session-icon {
           color: var(--accent);
         }
         .session-title {
@@ -100,17 +117,20 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
           background: none;
           border: none;
           color: var(--text-secondary);
-          font-size: 1rem;
           cursor: pointer;
-          padding: 0 4px;
+          padding: 4px;
+          border-radius: 4px;
+          display: flex;
+          align-items: center;
           opacity: 0;
-          transition: opacity 0.15s;
+          transition: opacity 0.15s, color 0.15s, background 0.15s;
         }
         .session-btn:hover .delete-btn {
           opacity: 1;
         }
         .delete-btn:hover {
           color: var(--error);
+          background: rgba(239, 68, 68, 0.1);
         }
       `}</style>
     </div>

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { sendMessage, Source } from "@/lib/api";
 import { MessageBubble } from "./MessageBubble";
+import { Sparkles, Send } from "lucide-react";
 
 interface ChatMessage {
   id: string;
@@ -108,14 +109,20 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
       <div className="messages-area">
         {messages.length === 0 ? (
           <div className="welcome">
-            <div className="welcome-icon">&#9889;</div>
+            <div className="welcome-icon">
+              <Sparkles size={48} strokeWidth={1.5} />
+            </div>
             <h2>Ask anything about Microsoft Fabric</h2>
             <p>
               Powered by RAG with cited sources from official documentation.
             </p>
             <div className="suggestions">
-              {SUGGESTIONS.map((s) => (
-                <button key={s} onClick={() => handleSend(s)}>
+              {SUGGESTIONS.map((s, i) => (
+                <button
+                  key={s}
+                  onClick={() => handleSend(s)}
+                  style={{ animationDelay: `${300 + i * 80}ms` }}
+                >
                   {s}
                 </button>
               ))}
@@ -165,7 +172,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
             onClick={() => handleSend()}
             disabled={!input.trim() || loading}
           >
-            &#10148;
+            <Send size={18} />
           </button>
         </div>
       </div>
@@ -191,15 +198,21 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           height: 100%;
           text-align: center;
           padding: 40px 20px;
+          animation: fadeInScale 0.5s var(--ease-out-expo) both;
         }
         .welcome-icon {
-          font-size: 3rem;
-          margin-bottom: 16px;
+          margin-bottom: 20px;
+          color: var(--accent);
+          animation: pulseGlow 3s ease-in-out infinite;
         }
         .welcome h2 {
           font-size: 1.5rem;
           font-weight: 700;
           margin-bottom: 8px;
+          background: var(--accent-gradient);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
         }
         .welcome p {
           color: var(--text-secondary);
@@ -221,18 +234,26 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           color: var(--text-primary);
           font-size: 0.85rem;
           cursor: pointer;
-          transition: border-color 0.2s, background 0.2s;
+          transition: border-color 0.25s var(--ease-out-expo),
+                      background 0.25s,
+                      transform 0.25s var(--ease-spring),
+                      box-shadow 0.25s;
+          animation: slideInUp 0.4s var(--ease-out-expo) both;
         }
         .suggestions button:hover {
           border-color: var(--accent);
           background: var(--accent-dim);
+          transform: translateY(-2px);
+          box-shadow: var(--accent-glow);
         }
 
-        /* Input bar */
+        /* Input bar — glassmorphism */
         .input-bar {
           padding: 16px 24px;
-          border-top: 1px solid var(--border);
-          background: var(--bg-primary);
+          border-top: 1px solid var(--glass-border);
+          background: var(--glass-bg);
+          backdrop-filter: blur(var(--glass-blur));
+          -webkit-backdrop-filter: blur(var(--glass-blur));
         }
         .input-wrapper {
           max-width: 900px;
@@ -242,20 +263,23 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           gap: 8px;
           background: var(--bg-secondary);
           border: 1px solid var(--border);
-          border-radius: 12px;
+          border-radius: 14px;
           padding: 8px 12px;
+          transition: border-color 0.3s, box-shadow 0.3s;
         }
         .input-wrapper:focus-within {
           border-color: var(--accent);
+          box-shadow: var(--accent-glow);
         }
         .category-badge {
           font-size: 0.7rem;
           padding: 4px 8px;
           background: var(--accent-dim);
           color: var(--accent);
-          border-radius: 4px;
+          border-radius: 6px;
           white-space: nowrap;
           align-self: center;
+          font-weight: 500;
         }
         .input-wrapper textarea {
           flex: 1;
@@ -273,25 +297,30 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           color: var(--text-secondary);
         }
         .send-btn {
-          width: 36px;
-          height: 36px;
-          border-radius: 8px;
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
           border: none;
-          background: var(--accent);
+          background: var(--accent-gradient);
           color: white;
-          font-size: 1rem;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: background 0.2s;
+          transition: transform 0.2s var(--ease-spring),
+                      box-shadow 0.2s,
+                      opacity 0.2s;
           flex-shrink: 0;
         }
         .send-btn:hover:not(:disabled) {
-          background: var(--accent-hover);
+          transform: scale(1.05);
+          box-shadow: var(--accent-glow);
+        }
+        .send-btn:active:not(:disabled) {
+          transform: scale(0.95);
         }
         .send-btn:disabled {
-          opacity: 0.4;
+          opacity: 0.35;
           cursor: not-allowed;
         }
       `}</style>

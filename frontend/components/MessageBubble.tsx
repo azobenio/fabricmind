@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Source } from "@/lib/api";
 import { SourceCard } from "./SourceCard";
 import ReactMarkdown from "react-markdown";
+import { User, BrainCircuit } from "lucide-react";
 
 interface Props {
   role: "user" | "assistant";
@@ -24,7 +25,7 @@ export function MessageBubble({ role, content, sources, isLoading }: Props) {
   return (
     <div className={`message ${role}`}>
       <div className="message-avatar">
-        {role === "user" ? "You" : "FM"}
+        {role === "user" ? <User size={16} /> : <BrainCircuit size={16} />}
       </div>
       <div className="message-body">
         {isLoading ? (
@@ -65,6 +66,7 @@ export function MessageBubble({ role, content, sources, isLoading }: Props) {
           max-width: 900px;
           margin: 0 auto;
           width: 100%;
+          animation: fadeIn 0.35s var(--ease-out-expo) both;
         }
         .message.assistant {
           background: var(--bg-secondary);
@@ -76,16 +78,15 @@ export function MessageBubble({ role, content, sources, isLoading }: Props) {
           width: 36px;
           height: 36px;
           min-width: 36px;
-          border-radius: 8px;
+          border-radius: 10px;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 0.75rem;
-          font-weight: 700;
           color: white;
+          flex-shrink: 0;
         }
         .message.user .message-avatar {
-          background: var(--accent);
+          background: var(--accent-gradient);
         }
         .message.assistant .message-avatar {
           background: var(--bg-tertiary);
@@ -142,6 +143,7 @@ export function MessageBubble({ role, content, sources, isLoading }: Props) {
           font-size: 0.8rem;
           color: var(--text-secondary);
           font-style: italic;
+          animation: pulse 2s ease-in-out infinite;
         }
         .loading-dots {
           display: flex;

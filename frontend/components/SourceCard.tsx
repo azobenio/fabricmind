@@ -1,6 +1,7 @@
 "use client";
 
 import { Source } from "@/lib/api";
+import { ExternalLink } from "lucide-react";
 
 interface Props {
   source: Source;
@@ -30,6 +31,9 @@ export function SourceCard({ source, index }: Props) {
           )}
         </span>
       </div>
+      <span className="source-link-icon">
+        <ExternalLink size={14} />
+      </span>
 
       <style jsx>{`
         .source-card {
@@ -39,15 +43,21 @@ export function SourceCard({ source, index }: Props) {
           padding: 10px 12px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 8px;
+          border-radius: 10px;
           margin-bottom: 6px;
           text-decoration: none;
           color: var(--text-primary);
-          transition: border-color 0.2s, background 0.2s;
+          transition: border-color 0.25s var(--ease-out-expo),
+                      background 0.25s,
+                      transform 0.25s var(--ease-spring),
+                      box-shadow 0.25s;
+          animation: fadeIn 0.3s var(--ease-out-expo) both;
         }
         .source-card:hover {
           border-color: var(--accent);
           background: var(--accent-dim);
+          transform: translateY(-2px);
+          box-shadow: var(--accent-glow);
         }
         .source-index {
           font-size: 0.75rem;
@@ -61,6 +71,7 @@ export function SourceCard({ source, index }: Props) {
           flex-direction: column;
           gap: 2px;
           min-width: 0;
+          flex: 1;
         }
         .source-title {
           font-size: 0.85rem;
@@ -83,12 +94,23 @@ export function SourceCard({ source, index }: Props) {
           padding: 2px 8px;
           background: var(--accent-dim);
           color: var(--accent);
-          border-radius: 4px;
+          border-radius: 6px;
           font-weight: 500;
         }
         .source-score {
           font-size: 0.7rem;
           color: var(--text-secondary);
+        }
+        .source-link-icon {
+          color: var(--text-secondary);
+          opacity: 0;
+          transition: opacity 0.2s, color 0.2s;
+          margin-top: 2px;
+          flex-shrink: 0;
+        }
+        .source-card:hover .source-link-icon {
+          opacity: 1;
+          color: var(--accent);
         }
       `}</style>
     </a>
