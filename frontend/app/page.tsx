@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { ChatWindow } from "@/components/ChatWindow";
 import { FilterSidebar } from "@/components/FilterSidebar";
 import { HistoryPanel } from "@/components/HistoryPanel";
+import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer } from "@/lib/api";
 import { BrainCircuit, Plus, PanelLeftOpen, PanelLeftClose } from "lucide-react";
 
@@ -23,6 +24,13 @@ export default function Home() {
   // Open sidebar by default on desktop
   useEffect(() => {
     if (window.innerWidth > 768) setSidebarOpen(true);
+  }, []);
+
+  // Register Service Worker
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
   }, []);
 
   return (
@@ -65,6 +73,7 @@ export default function Home() {
               <Plus size={16} />
               New Chat
             </button>
+            <InstallButton />
           </div>
 
           <FilterSidebar
