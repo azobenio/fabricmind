@@ -1,17 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ChatWindow } from "@/components/ChatWindow";
 import { FilterSidebar } from "@/components/FilterSidebar";
 import { HistoryPanel } from "@/components/HistoryPanel";
+import { warmUpServer } from "@/lib/api";
+
+type ServerStatus = "waking" | "ready" | "error";
 
 export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [serverStatus, setServerStatus] = useState<ServerStatus>("waking");
+
+  // Warm up the API on first load
+  useEffect(() => {
+    warmUpServer().then((ok) => setServerStatus(ok ? "ready" : "error"));
+  }, []);
 
   return (
     <div className="app-layout">
+      {/* Server status banner */}
+      {serverStatus === "waking" && (
+        <div className="status-banner waking">
+          <span className="status-spinner" />
+          Waking up the server... This may take up to 50 seconds on first visit.
+        </div>
+      )}
+      {serverStatus === "error" && (
+        <div className="status-banner error">
+          Server is unreachable. Please refresh the page or try again later.
+        </div>
+      )}
+
       {/* Left sidebar: filters + history */}
       <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
         <div className="sidebar-header">
@@ -59,6 +81,39 @@ export default function Home() {
           display: flex;
           height: 100vh;
           overflow: hidden;
+          flex-wrap: wrap;
+        }
+
+        .status-banner {
+          width: 100%;
+          padding: 10px 20px;
+          font-size: 0.85rem;
+          font-weight: 500;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          z-index: 50;
+        }
+        .status-banner.waking {
+          background: rgba(99, 102, 241, 0.15);
+          color: var(--accent-hover);
+          border-bottom: 1px solid var(--accent);
+        }
+        .status-banner.error {
+          background: rgba(239, 68, 68, 0.15);
+          color: var(--error);
+          border-bottom: 1px solid var(--error);
+        }
+        .status-spinner {
+          width: 14px;
+          height: 14px;
+          border: 2px solid var(--accent-hover);
+          border-top-color: transparent;
+          border-radius: 50%;
+          animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+          to { transform: rotate(360deg); }
         }
 
         .sidebar {
@@ -69,6 +124,7 @@ export default function Home() {
           display: flex;
           flex-direction: column;
           overflow-y: auto;
+          flex-shrink: 0;
         }
 
         .sidebar-header {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Source } from "@/lib/api";
 import { SourceCard } from "./SourceCard";
 import ReactMarkdown from "react-markdown";
@@ -12,6 +13,14 @@ interface Props {
 }
 
 export function MessageBubble({ role, content, sources, isLoading }: Props) {
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!isLoading) { setElapsed(0); return; }
+    const interval = setInterval(() => setElapsed((e) => e + 1), 1000);
+    return () => clearInterval(interval);
+  }, [isLoading]);
+
   return (
     <div className={`message ${role}`}>
       <div className="message-avatar">
@@ -19,8 +28,17 @@ export function MessageBubble({ role, content, sources, isLoading }: Props) {
       </div>
       <div className="message-body">
         {isLoading ? (
-          <div className="loading-dots">
-            <span /><span /><span />
+          <div className="loading-state">
+            <div className="loading-dots">
+              <span /><span /><span />
+            </div>
+            <p className="loading-text">
+              {elapsed < 5
+                ? "Searching documentation..."
+                : elapsed < 15
+                ? "Analyzing and ranking sources..."
+                : "Server is waking up, hang tight..."}
+            </p>
           </div>
         ) : (
           <>
@@ -114,6 +132,16 @@ export function MessageBubble({ role, content, sources, isLoading }: Props) {
           margin-bottom: 8px;
           text-transform: uppercase;
           letter-spacing: 0.5px;
+        }
+        .loading-state {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .loading-text {
+          font-size: 0.8rem;
+          color: var(--text-secondary);
+          font-style: italic;
         }
         .loading-dots {
           display: flex;

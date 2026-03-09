@@ -4,6 +4,23 @@
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+/**
+ * Warm up the API server (Render free tier sleeps after inactivity).
+ * Returns true once the server responds, false on timeout.
+ */
+export async function warmUpServer(timeoutMs = 60000): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    await fetch(`${API_URL}/health`, { signal: controller.signal });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface Source {
   title: string;
   url: string;
