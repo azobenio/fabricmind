@@ -1,13 +1,19 @@
 # FabricMind
 
-RAG Agent for Microsoft Fabric documentation. Ask questions, get cited answers from official docs.
+RAG-powered Q&A agent for Microsoft Fabric documentation. Ask questions, get cited answers from official docs.
+
+**Live:** [fabricmind.vercel.app](https://fabricmind.vercel.app)
 
 ## Architecture
 
 ```
-Fabric Docs (scraping) -> Chunking -> Embeddings (OpenAI) -> pgvector (Supabase)
-                                                                    |
-User Question -> Embedding -> Vector Search -> Re-rank (Cohere) -> GPT-4o -> Cited Answer
+Fabric Docs (250+ pages)
+    ↓ scraping + chunking
+    ↓ OpenAI text-embedding-3-small
+    ↓
+Supabase pgvector (258 docs, 9 categories)
+    ↓
+User Question → Embedding → Vector Search → Re-rank (Cohere) → GPT-4o → Cited Answer
 ```
 
 ## Stack
@@ -15,12 +21,21 @@ User Question -> Embedding -> Vector Search -> Re-rank (Cohere) -> GPT-4o -> Cit
 | Layer | Technology |
 |-------|-----------|
 | Vector DB | Supabase (pgvector) |
-| Embeddings | OpenAI text-embedding-3-small |
-| Re-ranking | Cohere rerank-english-v3.0 |
+| Embeddings | OpenAI `text-embedding-3-small` |
+| Re-ranking | Cohere `rerank-english-v3.0` |
 | LLM | GPT-4o |
 | API | FastAPI (Python) |
-| Frontend | Next.js 14 (React) |
-| Deploy | Railway (API) + Vercel (Frontend) |
+| Frontend | Next.js 14 (React, TypeScript) |
+| Deploy | Render (API) + Vercel (Frontend) |
+
+## Features
+
+- **Cited answers** — every response links back to official Microsoft Fabric docs
+- **Category filters** — narrow queries to Data Factory, Administration, Data Engineering, etc.
+- **Conversation history** — sessions persisted in Supabase
+- **Re-ranking** — Cohere reranker for precision on top of vector similarity
+- **Cold start UX** — warm-up banner + contextual loading messages for Render free tier
+- **Responsive** — mobile-friendly sidebar toggle
 
 ## Setup
 
@@ -32,7 +47,7 @@ Create a project at [supabase.com](https://supabase.com), then run `supabase/sch
 
 ```bash
 cp .env.example .env
-# Fill in your API keys
+# Fill in: SUPABASE_URL, SUPABASE_SERVICE_KEY, OPENAI_API_KEY, COHERE_API_KEY
 ```
 
 ### 3. Ingestion (index the docs)
@@ -46,7 +61,8 @@ python -m ingestion.run_ingestion
 
 ```bash
 uvicorn api.main:app --reload
-# Runs on http://localhost:8000
+# → http://localhost:8000
+# → http://localhost:8000/docs (Swagger)
 ```
 
 ### 5. Frontend
@@ -55,7 +71,7 @@ uvicorn api.main:app --reload
 cd frontend
 npm install
 npm run dev
-# Runs on http://localhost:3000
+# → http://localhost:3000
 ```
 
 ## Project Structure
@@ -65,33 +81,47 @@ fabricmind/
   ingestion/          # Scraper + chunker + embedder pipeline
     scraper.py        # Crawl Microsoft Fabric docs
     chunker.py        # Split into chunks by section
-    embedder.py       # Generate embeddings + store in Supabase
-    run_ingestion.py  # Orchestrator script
+    config.py         # Ingestion settings
   api/                # FastAPI backend
-    main.py           # Entry point
+    main.py           # Entry point + CORS config
     routes/           # chat, history, filters endpoints
     services/         # retriever, reranker, LLM
     models/           # Pydantic schemas
-  frontend/           # Next.js app
+  frontend/           # Next.js 14 app
     app/              # Pages + layout
-    components/       # ChatWindow, MessageBubble, etc.
-    lib/              # API client
+    components/       # ChatWindow, MessageBubble, SourceCard, etc.
+    lib/              # Typed API client
   supabase/
     schema.sql        # Database schema + RPC functions
 ```
 
 ## Deploy
 
-**API (Railway):**
-```bash
-railway login
-railway up
-```
+### API (Render)
 
-**Frontend (Vercel):**
-```bash
-cd frontend
-vercel --prod
-```
+1. Create a new **Web Service** on [render.com](https://render.com)
+2. Connect the GitHub repo, set root directory to `/`
+3. Build command: `pip install -r requirements.txt`
+4. Start command: `uvicorn api.main:app --host 0.0.0.0 --port $PORT`
+5. Add environment variables: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `OPENAI_API_KEY`, `COHERE_API_KEY`, `ALLOWED_ORIGINS`
 
-Set `NEXT_PUBLIC_API_URL` to your Railway URL in Vercel environment variables.
+### Frontend (Vercel)
+
+1. Import the repo on [vercel.com](https://vercel.com), set root directory to `frontend/`
+2. Add environment variable: `NEXT_PUBLIC_API_URL` = your Render URL
+3. Deploy
+
+## API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/chat` | Send a message, get RAG response with sources |
+| `GET` | `/categories` | List doc categories with counts |
+| `GET` | `/sessions` | List conversation history |
+| `GET` | `/sessions/:id/messages` | Get messages for a session |
+| `DELETE` | `/sessions/:id` | Delete a session |
+| `GET` | `/health` | Health check |
+
+## License
+
+MIT
