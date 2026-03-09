@@ -17,8 +17,8 @@ from ingestion.config import EMBEDDING_MODEL
 
 load_dotenv()
 
-BATCH_SIZE = 100
-MAX_CONCURRENT_BATCHES = 5
+BATCH_SIZE = 30  # Keep well under OpenAI's 300k token/request limit
+MAX_CONCURRENT_BATCHES = 3
 
 openai_client = AsyncOpenAI(api_key=os.environ.get("OPENAI_API_KEY", ""))
 
@@ -89,13 +89,39 @@ def push_chunks_to_supabase(document_id: str, chunks: list[dict]) -> None:
         supabase.table("chunks").insert(rows).execute()
 
 
+def truncate_text(text: str, max_chars: int = 20000) -> str:
+    """Truncate text to fit within embedding model's 8192 token limit.
+    Conservative: ~3 chars/token for technical docs with code."""
+    if len(text) <= max_chars:
+        return text
+    return text[:max_chars]
+
+
 async def generate_embeddings(texts: list[str]) -> list[list[float]]:
-    """Generate embeddings for a batch of texts using OpenAI."""
-    response = await openai_client.embeddings.create(
-        model=EMBEDDING_MODEL,
-        input=texts,
-    )
-    return [item.embedding for item in response.data]
+    """Generate embeddings for a batch of texts using OpenAI, with retry on failure."""
+    # Truncate any oversized texts before sending
+    safe_texts = [truncate_text(t) for t in texts]
+
+    for attempt in range(3):
+        try:
+            response = await openai_client.embeddings.create(
+                model=EMBEDDING_MODEL,
+                input=safe_texts,
+            )
+            return [item.embedding for item in response.data]
+        except Exception as e:
+            err_str = str(e)
+            if attempt < 2:
+                # If batch too large in total tokens, split in half
+                if ("max_tokens" in err_str or "maximum context" in err_str) and len(safe_texts) > 1:
+                    mid = len(safe_texts) // 2
+                    first = await generate_embeddings(safe_texts[:mid])
+                    second = await generate_embeddings(safe_texts[mid:])
+                    return first + second
+                print(f"[embedder] Retry {attempt + 1}/3: {e}")
+                await asyncio.sleep(2 ** attempt)
+            else:
+                raise
 
 
 async def embed_and_store(chunks: list[Chunk]) -> None:
@@ -111,12 +137,12 @@ async def embed_and_store(chunks: list[Chunk]) -> None:
 
     total_stored = 0
 
+    import hashlib
+
     for url, url_chunks in doc_chunks.items():
         first = url_chunks[0]
 
         # Deduplication: skip if document content hasn't changed
-        # We compute a simple checksum from chunk contents
-        import hashlib
         combined = "".join(c.content for c in url_chunks)
         checksum = hashlib.sha256(combined.encode()).hexdigest()
 
@@ -124,24 +150,28 @@ async def embed_and_store(chunks: list[Chunk]) -> None:
             print(f"[embedder] Skipping (unchanged): {first.doc_title}")
             continue
 
-        # Generate embeddings in batches
-        texts = [c.content for c in url_chunks]
-        all_embeddings: list[list[float]] = []
+        try:
+            # Generate embeddings in batches
+            texts = [c.content for c in url_chunks]
+            all_embeddings: list[list[float]] = []
 
-        semaphore = asyncio.Semaphore(MAX_CONCURRENT_BATCHES)
+            semaphore = asyncio.Semaphore(MAX_CONCURRENT_BATCHES)
 
-        async def _embed_batch(batch_texts: list[str]) -> list[list[float]]:
-            async with semaphore:
-                return await generate_embeddings(batch_texts)
+            async def _embed_batch(batch_texts: list[str]) -> list[list[float]]:
+                async with semaphore:
+                    return await generate_embeddings(batch_texts)
 
-        tasks = []
-        for i in range(0, len(texts), BATCH_SIZE):
-            batch = texts[i : i + BATCH_SIZE]
-            tasks.append(_embed_batch(batch))
+            tasks = []
+            for i in range(0, len(texts), BATCH_SIZE):
+                batch = texts[i : i + BATCH_SIZE]
+                tasks.append(_embed_batch(batch))
 
-        results = await asyncio.gather(*tasks)
-        for batch_embeddings in results:
-            all_embeddings.extend(batch_embeddings)
+            results = await asyncio.gather(*tasks)
+            for batch_embeddings in results:
+                all_embeddings.extend(batch_embeddings)
+        except Exception as e:
+            print(f"[embedder] SKIPPED (error): {first.doc_title} — {e}")
+            continue
 
         # Upsert document and clear old chunks
         doc_id = upsert_document(
