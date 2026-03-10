@@ -61,7 +61,7 @@ export default function Home() {
               FabricMind is in beta — your feedback helps us improve!
             </span>
             <a
-              href="https://github.com/jeanmariesadio/fabricmind/issues"
+              href="https://github.com/azobenio/fabricmind/issues"
               target="_blank"
               rel="noopener noreferrer"
               className="beta-link"
