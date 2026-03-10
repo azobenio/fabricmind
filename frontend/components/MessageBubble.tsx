@@ -4,23 +4,31 @@ import { useState, useEffect } from "react";
 import { Source } from "@/lib/api";
 import { SourceCard } from "./SourceCard";
 import ReactMarkdown from "react-markdown";
-import { User, BrainCircuit } from "lucide-react";
+import { User, BrainCircuit, ThumbsUp, ThumbsDown } from "lucide-react";
 
 interface Props {
   role: "user" | "assistant";
   content: string;
   sources?: Source[];
   isLoading?: boolean;
+  onFeedback?: (feedback: "up" | "down") => void;
 }
 
-export function MessageBubble({ role, content, sources, isLoading }: Props) {
+export function MessageBubble({ role, content, sources, isLoading, onFeedback }: Props) {
   const [elapsed, setElapsed] = useState(0);
+  const [feedbackGiven, setFeedbackGiven] = useState<"up" | "down" | null>(null);
 
   useEffect(() => {
     if (!isLoading) { setElapsed(0); return; }
     const interval = setInterval(() => setElapsed((e) => e + 1), 1000);
     return () => clearInterval(interval);
   }, [isLoading]);
+
+  function handleFeedback(type: "up" | "down") {
+    if (feedbackGiven) return;
+    setFeedbackGiven(type);
+    onFeedback?.(type);
+  }
 
   return (
     <div className={`message ${role}`}>
@@ -52,6 +60,31 @@ export function MessageBubble({ role, content, sources, isLoading }: Props) {
                 {sources.map((source, i) => (
                   <SourceCard key={i} source={source} index={i + 1} />
                 ))}
+              </div>
+            )}
+            {role === "assistant" && content && onFeedback && (
+              <div className="feedback-row">
+                <span className="feedback-label">
+                  {feedbackGiven ? "Thanks for your feedback!" : "Was this helpful?"}
+                </span>
+                <div className="feedback-buttons">
+                  <button
+                    className={`feedback-btn ${feedbackGiven === "up" ? "active up" : ""} ${feedbackGiven && feedbackGiven !== "up" ? "faded" : ""}`}
+                    onClick={() => handleFeedback("up")}
+                    disabled={!!feedbackGiven}
+                    aria-label="Helpful"
+                  >
+                    <ThumbsUp size={14} />
+                  </button>
+                  <button
+                    className={`feedback-btn ${feedbackGiven === "down" ? "active down" : ""} ${feedbackGiven && feedbackGiven !== "down" ? "faded" : ""}`}
+                    onClick={() => handleFeedback("down")}
+                    disabled={!!feedbackGiven}
+                    aria-label="Not helpful"
+                  >
+                    <ThumbsDown size={14} />
+                  </button>
+                </div>
               </div>
             )}
           </>
@@ -134,6 +167,60 @@ export function MessageBubble({ role, content, sources, isLoading }: Props) {
           text-transform: uppercase;
           letter-spacing: 0.5px;
         }
+
+        /* Feedback */
+        .feedback-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-top: 12px;
+          padding-top: 10px;
+          border-top: 1px solid var(--border);
+        }
+        .feedback-label {
+          font-size: 0.75rem;
+          color: var(--text-secondary);
+        }
+        .feedback-buttons {
+          display: flex;
+          gap: 4px;
+        }
+        .feedback-btn {
+          width: 30px;
+          height: 30px;
+          border-radius: 8px;
+          border: 1px solid var(--border);
+          background: transparent;
+          color: var(--text-secondary);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s var(--ease-out-expo);
+        }
+        .feedback-btn:hover:not(:disabled) {
+          border-color: var(--accent);
+          color: var(--accent);
+          background: var(--accent-dim);
+        }
+        .feedback-btn.active.up {
+          border-color: var(--success);
+          color: var(--success);
+          background: rgba(34, 197, 94, 0.1);
+        }
+        .feedback-btn.active.down {
+          border-color: var(--error);
+          color: var(--error);
+          background: rgba(239, 68, 68, 0.1);
+        }
+        .feedback-btn.faded {
+          opacity: 0.3;
+        }
+        .feedback-btn:disabled {
+          cursor: default;
+        }
+
+        /* Loading */
         .loading-state {
           display: flex;
           flex-direction: column;

@@ -6,7 +6,7 @@ import { FilterSidebar } from "@/components/FilterSidebar";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer } from "@/lib/api";
-import { BrainCircuit, Plus, PanelLeftOpen, PanelLeftClose } from "lucide-react";
+import { BrainCircuit, Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X } from "lucide-react";
 
 type ServerStatus = "waking" | "ready" | "error";
 
@@ -15,6 +15,7 @@ export default function Home() {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<ServerStatus>("waking");
+  const [showBetaBanner, setShowBetaBanner] = useState(true);
 
   // Warm up the API on first load
   useEffect(() => {
@@ -47,6 +48,31 @@ export default function Home() {
       {serverStatus === "error" && (
         <div className="status-banner error">
           Server is unreachable. Please refresh the page or try again later.
+        </div>
+      )}
+
+      {/* Beta feedback banner */}
+      {showBetaBanner && serverStatus === "ready" && (
+        <div className="beta-banner">
+          <div className="beta-content">
+            <FlaskConical size={14} />
+            <span className="beta-tag">BETA</span>
+            <span className="beta-text">
+              FabricMind is in beta — your feedback helps us improve!
+            </span>
+            <a
+              href="https://github.com/jeanmariesadio/fabricmind/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="beta-link"
+            >
+              <MessageSquareHeart size={14} />
+              Give Feedback
+            </a>
+          </div>
+          <button className="beta-close" onClick={() => setShowBetaBanner(false)}>
+            <X size={14} />
+          </button>
         </div>
       )}
 
@@ -157,6 +183,78 @@ export default function Home() {
         }
         @keyframes spin {
           to { transform: rotate(360deg); }
+        }
+
+        /* ── Beta banner ── */
+        .beta-banner {
+          width: 100%;
+          padding: 8px 20px;
+          background: linear-gradient(
+            90deg,
+            rgba(34, 197, 94, 0.1),
+            rgba(99, 102, 241, 0.1)
+          );
+          border-bottom: 1px solid rgba(34, 197, 94, 0.2);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-shrink: 0;
+          animation: fadeIn 0.4s var(--ease-out-expo) both;
+        }
+        .beta-content {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: var(--text-secondary);
+          font-size: 0.8rem;
+        }
+        .beta-tag {
+          font-size: 0.65rem;
+          font-weight: 700;
+          padding: 2px 6px;
+          background: var(--success);
+          color: white;
+          border-radius: 4px;
+          letter-spacing: 0.5px;
+        }
+        .beta-text {
+          color: var(--text-secondary);
+        }
+        .beta-link {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 4px 10px;
+          background: var(--accent-dim);
+          border: 1px solid var(--accent);
+          border-radius: 6px;
+          color: var(--accent);
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-decoration: none;
+          transition: background 0.2s, transform 0.15s var(--ease-spring);
+          white-space: nowrap;
+        }
+        .beta-link:hover {
+          background: rgba(99, 102, 241, 0.2);
+          transform: scale(1.03);
+        }
+        .beta-close {
+          background: none;
+          border: none;
+          color: var(--text-secondary);
+          cursor: pointer;
+          padding: 4px;
+          border-radius: 4px;
+          display: flex;
+          align-items: center;
+          transition: color 0.2s, background 0.2s;
+          flex-shrink: 0;
+        }
+        .beta-close:hover {
+          color: var(--text-primary);
+          background: var(--bg-tertiary);
         }
 
         /* ── App body: sidebar + main row ── */

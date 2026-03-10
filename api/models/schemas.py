@@ -22,6 +22,14 @@ class ChatResponse(BaseModel):
     answer: str
     sources: list[Source] = []
     session_id: str
+    suggestions: list[str] = []
+
+
+class FeedbackRequest(BaseModel):
+    session_id: str
+    question: str
+    answer: str
+    feedback: str = Field(..., pattern="^(up|down)$")
 
 
 class SessionResponse(BaseModel):

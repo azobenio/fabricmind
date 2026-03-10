@@ -98,7 +98,7 @@ async def chat(request: ChatRequest):
     )
 
     # Generate answer with LLM
-    answer = await generate_answer(
+    answer, suggestions = await generate_answer(
         query=request.message,
         chunks=top_chunks,
         conversation_history=history,
@@ -114,4 +114,5 @@ async def chat(request: ChatRequest):
         answer=answer,
         sources=sources,
         session_id=session_id,
+        suggestions=suggestions,
     )

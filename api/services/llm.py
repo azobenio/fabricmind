@@ -20,7 +20,10 @@ Rules:
 - If the context doesn't contain enough information, say so clearly.
 - Be concise but thorough. Use bullet points for lists.
 - Include code examples from the documentation when relevant.
-- Answer in the same language as the user's question."""
+- Answer in the same language as the user's question.
+- At the very end of your answer, on a NEW line, provide exactly 3 short follow-up questions the user might want to ask next, formatted as:
+  FOLLOW_UP: question 1 | question 2 | question 3
+  The follow-up questions should be in the same language as the user's question, relevant to the topic discussed, and help the user explore deeper."""
 
 
 def build_context(chunks: list[dict]) -> str:
@@ -46,7 +49,7 @@ async def generate_answer(
     query: str,
     chunks: list[dict],
     conversation_history: list[dict] | None = None,
-) -> str:
+) -> tuple[str, list[str]]:
     """Generate an answer using GPT-4o with RAG context."""
     context = build_context(chunks)
 
@@ -78,4 +81,19 @@ Question: {query}"""
         max_tokens=1500,
     )
 
-    return response.choices[0].message.content or "I could not generate an answer."
+    raw = response.choices[0].message.content or "I could not generate an answer."
+    return parse_answer_and_suggestions(raw)
+
+
+def parse_answer_and_suggestions(raw: str) -> tuple[str, list[str]]:
+    """Extract the answer and follow-up suggestions from the LLM output."""
+    suggestions: list[str] = []
+    answer = raw
+
+    if "FOLLOW_UP:" in raw:
+        parts = raw.rsplit("FOLLOW_UP:", 1)
+        answer = parts[0].strip()
+        raw_suggestions = parts[1].strip()
+        suggestions = [s.strip() for s in raw_suggestions.split("|") if s.strip()][:3]
+
+    return answer, suggestions

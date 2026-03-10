@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { sendMessage, Source } from "@/lib/api";
+import { sendMessage, submitFeedback, Source } from "@/lib/api";
 import { MessageBubble } from "./MessageBubble";
-import { Sparkles, Send } from "lucide-react";
+import { Sparkles, Send, ArrowRight } from "lucide-react";
 
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   sources?: Source[];
+  suggestions?: string[];
+  userQuestion?: string; // track the question that produced this answer
 }
 
 interface Props {
@@ -29,11 +31,13 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(sessionId);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Clear messages when switching to a new chat
+  // Sync session from parent
   useEffect(() => {
+    setCurrentSessionId(sessionId);
     if (!sessionId) {
       setMessages([]);
     }
@@ -69,10 +73,11 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     setLoading(true);
 
     try {
-      const response = await sendMessage(message, sessionId, category);
+      const response = await sendMessage(message, currentSessionId, category);
 
       // Track session
-      if (!sessionId) {
+      if (!currentSessionId) {
+        setCurrentSessionId(response.session_id);
         onSessionCreated(response.session_id);
       }
 
@@ -82,6 +87,8 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         role: "assistant",
         content: response.answer,
         sources: response.sources,
+        suggestions: response.suggestions || [],
+        userQuestion: message,
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
@@ -97,12 +104,26 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     }
   }
 
+  function handleFeedback(msg: ChatMessage, feedback: "up" | "down") {
+    if (currentSessionId && msg.userQuestion) {
+      submitFeedback(currentSessionId, msg.userQuestion, msg.content, feedback);
+    }
+  }
+
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
   }
+
+  // Get suggestions from the last assistant message (only if it's the latest)
+  const lastMessage = messages[messages.length - 1];
+  const showSuggestions =
+    !loading &&
+    lastMessage?.role === "assistant" &&
+    lastMessage.suggestions &&
+    lastMessage.suggestions.length > 0;
 
   return (
     <div className="chat-window">
@@ -136,6 +157,11 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
                 role={msg.role}
                 content={msg.content}
                 sources={msg.sources}
+                onFeedback={
+                  msg.role === "assistant" && msg.content
+                    ? (fb) => handleFeedback(msg, fb)
+                    : undefined
+                }
               />
             ))}
             {loading && (
@@ -144,6 +170,26 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
                 content=""
                 isLoading
               />
+            )}
+
+            {/* Follow-up suggestions */}
+            {showSuggestions && (
+              <div className="followup-suggestions">
+                <p className="followup-label">Related questions</p>
+                <div className="followup-list">
+                  {lastMessage.suggestions!.map((s, i) => (
+                    <button
+                      key={i}
+                      className="followup-btn"
+                      onClick={() => handleSend(s)}
+                      style={{ animationDelay: `${i * 80}ms` }}
+                    >
+                      <ArrowRight size={14} />
+                      <span>{s}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </>
         )}
@@ -245,6 +291,51 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           background: var(--accent-dim);
           transform: translateY(-2px);
           box-shadow: var(--accent-glow);
+        }
+
+        /* Follow-up suggestions */
+        .followup-suggestions {
+          max-width: 900px;
+          margin: 8px auto 0;
+          padding: 0 24px;
+          width: 100%;
+          animation: fadeIn 0.4s var(--ease-out-expo) both;
+        }
+        .followup-label {
+          font-size: 0.75rem;
+          font-weight: 600;
+          color: var(--text-secondary);
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          margin-bottom: 8px;
+        }
+        .followup-list {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .followup-btn {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 14px;
+          background: var(--bg-secondary);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          color: var(--text-primary);
+          font-size: 0.85rem;
+          cursor: pointer;
+          text-align: left;
+          transition: border-color 0.2s, background 0.2s, transform 0.15s var(--ease-spring);
+          animation: slideInUp 0.35s var(--ease-out-expo) both;
+        }
+        .followup-btn:hover {
+          border-color: var(--accent);
+          background: var(--accent-dim);
+          transform: translateX(4px);
+        }
+        .followup-btn span {
+          flex: 1;
         }
 
         /* Input bar — glassmorphism */

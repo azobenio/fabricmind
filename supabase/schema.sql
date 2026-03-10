@@ -131,3 +131,16 @@ CREATE TRIGGER documents_updated_at
 CREATE TRIGGER chat_sessions_updated_at
     BEFORE UPDATE ON chat_sessions
     FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- 9. Feedback table (thumbs up/down on answers)
+CREATE TABLE IF NOT EXISTS chat_feedback (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    session_id UUID REFERENCES chat_sessions(id) ON DELETE CASCADE,
+    question TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    feedback TEXT NOT NULL CHECK (feedback IN ('up', 'down')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_chat_feedback_session_id ON chat_feedback(session_id);
+CREATE INDEX IF NOT EXISTS idx_chat_feedback_type ON chat_feedback(feedback);

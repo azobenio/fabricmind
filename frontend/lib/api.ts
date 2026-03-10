@@ -33,6 +33,7 @@ export interface ChatResponse {
   answer: string;
   sources: Source[];
   session_id: string;
+  suggestions: string[];
 }
 
 export interface Session {
@@ -97,6 +98,28 @@ export async function getSessionMessages(sessionId: string): Promise<Message[]> 
 
 export async function deleteSession(sessionId: string): Promise<void> {
   await fetch(`${API_URL}/sessions/${sessionId}`, { method: "DELETE" });
+}
+
+export async function submitFeedback(
+  sessionId: string,
+  question: string,
+  answer: string,
+  feedback: "up" | "down"
+): Promise<void> {
+  try {
+    await fetch(`${API_URL}/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: sessionId,
+        question,
+        answer,
+        feedback,
+      }),
+    });
+  } catch {
+    // Silent fail — feedback is non-critical
+  }
 }
 
 export async function getCategories(): Promise<Category[]> {
