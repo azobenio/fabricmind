@@ -6,7 +6,8 @@ import { FilterSidebar } from "@/components/FilterSidebar";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer } from "@/lib/api";
-import { BrainCircuit, Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X } from "lucide-react";
+import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X } from "lucide-react";
+import { FabricMindLogo } from "@/components/FabricMindLogo";
 
 type ServerStatus = "waking" | "ready" | "error";
 
@@ -88,7 +89,7 @@ export default function Home() {
           <div className="sidebar-header">
             <h1 className="logo">
               <span className="logo-icon">
-                <BrainCircuit size={24} />
+                <FabricMindLogo size={28} />
               </span>
               FabricMind
             </h1>

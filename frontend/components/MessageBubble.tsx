@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { Source } from "@/lib/api";
 import { SourceCard } from "./SourceCard";
 import ReactMarkdown from "react-markdown";
-import { User, BrainCircuit, ThumbsUp, ThumbsDown } from "lucide-react";
+import { User, ThumbsUp, ThumbsDown } from "lucide-react";
+import { FabricMindLogo } from "./FabricMindLogo";
 
 interface Props {
   role: "user" | "assistant";
@@ -33,7 +34,7 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
   return (
     <div className={`message ${role}`}>
       <div className="message-avatar">
-        {role === "user" ? <User size={16} /> : <BrainCircuit size={16} />}
+        {role === "user" ? <User size={16} /> : <FabricMindLogo size={20} />}
       </div>
       <div className="message-body">
         {isLoading ? (
