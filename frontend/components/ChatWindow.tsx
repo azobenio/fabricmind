@@ -3,7 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import { sendMessage, submitFeedback, Source } from "@/lib/api";
 import { MessageBubble } from "./MessageBubble";
-import { Sparkles, Send, ArrowRight } from "lucide-react";
+import { Send, ArrowRight } from "lucide-react";
+import { FabricMindLogo } from "./FabricMindLogo";
 
 interface ChatMessage {
   id: string;
@@ -131,7 +132,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         {messages.length === 0 ? (
           <div className="welcome">
             <div className="welcome-icon">
-              <Sparkles size={48} strokeWidth={1.5} />
+              <FabricMindLogo size={64} />
             </div>
             <h2>Ask anything about Microsoft Fabric</h2>
             <p>
