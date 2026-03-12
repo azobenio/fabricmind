@@ -13,6 +13,7 @@ export function InstallButton() {
     useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [showIosTip, setShowIosTip] = useState(false);
+  const [isIos, setIsIos] = useState(false);
 
   useEffect(() => {
     // Check if already installed (standalone mode)
@@ -20,6 +21,9 @@ export function InstallButton() {
       setIsInstalled(true);
       return;
     }
+
+    // Detect iOS
+    setIsIos(/iPad|iPhone|iPod/.test(navigator.userAgent));
 
     // Listen for install prompt (Chrome, Edge, Samsung Internet)
     const handler = (e: Event) => {
@@ -29,12 +33,16 @@ export function InstallButton() {
     window.addEventListener("beforeinstallprompt", handler);
 
     // Detect successful install
-    window.addEventListener("appinstalled", () => {
+    const installHandler = () => {
       setIsInstalled(true);
       setDeferredPrompt(null);
-    });
+    };
+    window.addEventListener("appinstalled", installHandler);
 
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", installHandler);
+    };
   }, []);
 
   async function handleInstall() {
@@ -48,30 +56,21 @@ export function InstallButton() {
     }
   }
 
-  function handleIosTip() {
-    setShowIosTip(!showIosTip);
-  }
-
   // Already installed — don't show
   if (isInstalled) return null;
-
-  // iOS Safari — show "Add to Home Screen" tip
-  const isIos =
-    typeof navigator !== "undefined" &&
-    /iPad|iPhone|iPod/.test(navigator.userAgent);
-
-  if (!deferredPrompt && !isIos) return null;
 
   return (
     <div className="install-wrapper">
       {deferredPrompt ? (
+        /* Chrome/Edge — native install prompt */
         <button className="install-btn" onClick={handleInstall}>
           <Download size={15} />
           Install App
         </button>
-      ) : (
+      ) : isIos ? (
+        /* iOS — show "Add to Home Screen" tip */
         <>
-          <button className="install-btn ios" onClick={handleIosTip}>
+          <button className="install-btn" onClick={() => setShowIosTip(!showIosTip)}>
             <Share size={15} />
             Install App
           </button>
@@ -82,6 +81,20 @@ export function InstallButton() {
             </div>
           )}
         </>
+      ) : (
+        /* Firefox, Safari desktop, etc. — always show the button */
+        <button className="install-btn" onClick={() => setShowIosTip(!showIosTip)}>
+          <Download size={15} />
+          Install App
+        </button>
+      )}
+
+      {/* Tip for browsers without native install prompt */}
+      {!deferredPrompt && !isIos && showIosTip && (
+        <div className="ios-tip">
+          Use <strong>Chrome</strong> or <strong>Edge</strong> to install, or look for{" "}
+          <strong>&quot;Install&quot;</strong> in your browser menu (⋮)
+        </div>
       )}
 
       <style jsx>{`
