@@ -2,6 +2,13 @@
 
 import { useState, useRef, useEffect } from "react";
 import { sendMessage, submitFeedback, Source } from "@/lib/api";
+import {
+  getMessages,
+  saveMessages,
+  createSession,
+  updateSessionTitle,
+  LocalMessage,
+} from "@/lib/storage";
 import { MessageBubble } from "./MessageBubble";
 import { Send, ArrowRight } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
@@ -12,7 +19,7 @@ interface ChatMessage {
   content: string;
   sources?: Source[];
   suggestions?: string[];
-  userQuestion?: string; // track the question that produced this answer
+  userQuestion?: string;
 }
 
 interface Props {
@@ -36,11 +43,27 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Sync session from parent
+  // Sync session from parent & load messages from localStorage
   useEffect(() => {
     setCurrentSessionId(sessionId);
     if (!sessionId) {
       setMessages([]);
+    } else {
+      // Load messages from localStorage
+      const stored = getMessages(sessionId);
+      if (stored.length > 0) {
+        setMessages(
+          stored.map((m) => ({
+            id: m.id,
+            role: m.role,
+            content: m.content,
+            sources: m.sources,
+            suggestions: m.suggestions,
+          }))
+        );
+      } else {
+        setMessages([]);
+      }
     }
   }, [sessionId]);
 
@@ -64,6 +87,16 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
 
     setInput("");
 
+    // Create session if needed
+    let activeSessionId = currentSessionId;
+    if (!activeSessionId) {
+      const title = message.length > 80 ? message.slice(0, 80) + "…" : message;
+      const session = createSession(title);
+      activeSessionId = session.id;
+      setCurrentSessionId(activeSessionId);
+      onSessionCreated(activeSessionId);
+    }
+
     // Add user message
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
@@ -74,13 +107,13 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     setLoading(true);
 
     try {
-      const response = await sendMessage(message, currentSessionId, category);
+      // Build conversation history for context (last 10 messages)
+      const history = messages.slice(-10).map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
 
-      // Track session
-      if (!currentSessionId) {
-        setCurrentSessionId(response.session_id);
-        onSessionCreated(response.session_id);
-      }
+      const response = await sendMessage(message, category, history);
 
       // Add assistant message
       const assistantMsg: ChatMessage = {
@@ -92,6 +125,24 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         userQuestion: message,
       };
       setMessages((prev) => [...prev, assistantMsg]);
+
+      // Persist both messages to localStorage
+      const userLocal: LocalMessage = {
+        id: userMsg.id,
+        role: "user",
+        content: message,
+        sources: [],
+        createdAt: new Date().toISOString(),
+      };
+      const assistantLocal: LocalMessage = {
+        id: assistantMsg.id,
+        role: "assistant",
+        content: response.answer,
+        sources: response.sources,
+        suggestions: response.suggestions || [],
+        createdAt: new Date().toISOString(),
+      };
+      saveMessages(activeSessionId, [userLocal, assistantLocal]);
     } catch (err) {
       const errorMsg: ChatMessage = {
         id: crypto.randomUUID(),
@@ -106,8 +157,8 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
   }
 
   function handleFeedback(msg: ChatMessage, feedback: "up" | "down") {
-    if (currentSessionId && msg.userQuestion) {
-      submitFeedback(currentSessionId, msg.userQuestion, msg.content, feedback);
+    if (msg.userQuestion) {
+      submitFeedback(msg.userQuestion, msg.content, feedback);
     }
   }
 
@@ -118,7 +169,6 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     }
   }
 
-  // Get suggestions from the last assistant message (only if it's the latest)
   const lastMessage = messages[messages.length - 1];
   const showSuggestions =
     !loading &&
@@ -173,7 +223,6 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
               />
             )}
 
-            {/* Follow-up suggestions */}
             {showSuggestions && (
               <div className="followup-suggestions">
                 <p className="followup-label">Related questions</p>
@@ -197,7 +246,6 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input bar */}
       <div className="input-bar">
         <div className="input-wrapper">
           {category && (
@@ -235,8 +283,6 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           overflow-y: auto;
           padding: 20px 0;
         }
-
-        /* Welcome screen */
         .welcome {
           display: flex;
           flex-direction: column;
@@ -293,8 +339,6 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           transform: translateY(-2px);
           box-shadow: var(--accent-glow);
         }
-
-        /* Follow-up suggestions */
         .followup-suggestions {
           max-width: 900px;
           margin: 8px auto 0;
@@ -338,8 +382,6 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         .followup-btn span {
           flex: 1;
         }
-
-        /* Input bar — glassmorphism */
         .input-bar {
           padding: 16px 24px;
           border-top: 1px solid var(--glass-border);

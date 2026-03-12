@@ -20,7 +20,6 @@ async def submit_feedback(request: FeedbackRequest):
     """Store user feedback on an answer."""
     try:
         supabase.table("chat_feedback").insert({
-            "session_id": request.session_id,
             "question": request.question,
             "answer": request.answer[:500],  # truncate to save space
             "feedback": request.feedback,

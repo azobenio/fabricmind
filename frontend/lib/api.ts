@@ -1,12 +1,12 @@
 /**
  * FabricMind — Typed API client for the FastAPI backend.
+ * History is now stored locally (see storage.ts).
  */
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 /**
  * Warm up the API server (Render free tier sleeps after inactivity).
- * Returns true once the server responds, false on timeout.
  */
 export async function warmUpServer(timeoutMs = 60000): Promise<boolean> {
   const controller = new AbortController();
@@ -32,22 +32,7 @@ export interface Source {
 export interface ChatResponse {
   answer: string;
   sources: Source[];
-  session_id: string;
   suggestions: string[];
-}
-
-export interface Session {
-  id: string;
-  title: string;
-  created_at: string;
-}
-
-export interface Message {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  sources: Source[];
-  created_at: string;
 }
 
 export interface Category {
@@ -55,18 +40,22 @@ export interface Category {
   doc_count: number;
 }
 
+/**
+ * Send a message to the RAG backend.
+ * `history` provides conversation context (last few messages).
+ */
 export async function sendMessage(
   message: string,
-  sessionId: string | null,
-  category: string | null
+  category: string | null,
+  history: { role: string; content: string }[] = []
 ): Promise<ChatResponse> {
   const resp = await fetch(`${API_URL}/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       message,
-      session_id: sessionId,
       category,
+      history,
     }),
   });
   if (!resp.ok) {
@@ -76,32 +65,7 @@ export async function sendMessage(
   return resp.json();
 }
 
-export async function getSessions(): Promise<Session[]> {
-  try {
-    const resp = await fetch(`${API_URL}/sessions`);
-    if (!resp.ok) return [];
-    return resp.json();
-  } catch {
-    return [];
-  }
-}
-
-export async function getSessionMessages(sessionId: string): Promise<Message[]> {
-  try {
-    const resp = await fetch(`${API_URL}/sessions/${sessionId}/messages`);
-    if (!resp.ok) return [];
-    return resp.json();
-  } catch {
-    return [];
-  }
-}
-
-export async function deleteSession(sessionId: string): Promise<void> {
-  await fetch(`${API_URL}/sessions/${sessionId}`, { method: "DELETE" });
-}
-
 export async function submitFeedback(
-  sessionId: string,
   question: string,
   answer: string,
   feedback: "up" | "down"
@@ -110,12 +74,7 @@ export async function submitFeedback(
     await fetch(`${API_URL}/feedback`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        session_id: sessionId,
-        question,
-        answer,
-        feedback,
-      }),
+      body: JSON.stringify({ question, answer, feedback }),
     });
   } catch {
     // Silent fail — feedback is non-critical

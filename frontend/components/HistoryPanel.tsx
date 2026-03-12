@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getSessions, deleteSession, Session } from "@/lib/api";
+import {
+  getSessions,
+  deleteSession as deleteLocalSession,
+  LocalSession,
+} from "@/lib/storage";
 import { MessageSquare, Trash2 } from "lucide-react";
 
 interface Props {
@@ -10,15 +14,16 @@ interface Props {
 }
 
 export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
-  const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessions, setSessions] = useState<LocalSession[]>([]);
 
+  // Reload sessions whenever the active session changes
   useEffect(() => {
-    getSessions().then(setSessions);
+    setSessions(getSessions());
   }, [currentSessionId]);
 
-  async function handleDelete(e: React.MouseEvent, sessionId: string) {
+  function handleDelete(e: React.MouseEvent, sessionId: string) {
     e.stopPropagation();
-    await deleteSession(sessionId);
+    deleteLocalSession(sessionId);
     setSessions((prev) => prev.filter((s) => s.id !== sessionId));
     if (currentSessionId === sessionId) {
       onSelectSession(null);
