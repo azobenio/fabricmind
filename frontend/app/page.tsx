@@ -8,6 +8,7 @@ import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer } from "@/lib/api";
 import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X } from "lucide-react";
 import { FabricMindLogo } from "@/components/FabricMindLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type ServerStatus = "waking" | "ready" | "error";
 
@@ -87,12 +88,15 @@ export default function Home() {
         {/* Left sidebar: filters + history */}
         <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
           <div className="sidebar-header">
-            <h1 className="logo">
-              <span className="logo-icon">
-                <FabricMindLogo size={28} />
-              </span>
-              FabricMind
-            </h1>
+            <div className="logo-row">
+              <h1 className="logo">
+                <span className="logo-icon">
+                  <FabricMindLogo size={28} />
+                </span>
+                FabricMind
+              </h1>
+              <ThemeToggle />
+            </div>
             <button
               className="new-chat-btn"
               onClick={() => setCurrentSessionId(null)}
@@ -156,9 +160,9 @@ export default function Home() {
         .status-banner.waking {
           background: linear-gradient(
             90deg,
-            rgba(99, 102, 241, 0.15),
-            rgba(168, 85, 247, 0.15),
-            rgba(99, 102, 241, 0.15)
+            rgba(0, 190, 140, 0.15),
+            rgba(50, 230, 156, 0.15),
+            rgba(0, 190, 140, 0.15)
           );
           background-size: 200% 100%;
           animation: shimmer 3s ease infinite, fadeIn 0.4s var(--ease-out-expo) both;
@@ -238,7 +242,7 @@ export default function Home() {
           white-space: nowrap;
         }
         .beta-link:hover {
-          background: rgba(99, 102, 241, 0.2);
+          background: rgba(0, 190, 140, 0.2);
           transform: scale(1.03);
         }
         .beta-close {
@@ -282,15 +286,22 @@ export default function Home() {
           border-bottom: 1px solid var(--border);
           background: linear-gradient(
             180deg,
-            rgba(99, 102, 241, 0.05) 0%,
+            rgba(0, 190, 140, 0.05) 0%,
             transparent 100%
           );
+        }
+
+        .logo-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 16px;
         }
 
         .logo {
           font-size: 1.3rem;
           font-weight: 700;
-          margin-bottom: 16px;
+          margin-bottom: 0;
           display: flex;
           align-items: center;
           gap: 10px;

@@ -1,5 +1,5 @@
 /**
- * Generate FabricMind PWA icons — BrainCircuit on gradient background
+ * Generate FabricMind PWA icons — Geometric F with teal-green gradient
  * Run: node scripts/generate-icons.js
  */
 const { createCanvas, loadImage } = require("canvas");
@@ -7,29 +7,43 @@ const fs = require("fs");
 const path = require("path");
 
 function makeSvg(size) {
-  const iconSize = Math.round(size * 0.55);
-  const offset = Math.round((size - iconSize) / 2);
-  const sw = Math.max(1.5, size / 128); // stroke width scales with size
+  const s = size / 32; // scale factor
+  const rx = Math.round(size * 0.22);
 
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#6366f1"/>
-      <stop offset="100%" stop-color="#a855f7"/>
+    <linearGradient id="stem" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#00706e"/>
+      <stop offset="100%" stop-color="#004b5a"/>
     </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00be8c"/>
+      <stop offset="100%" stop-color="#32e69c"/>
+    </linearGradient>
+    <linearGradient id="mid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#009c8c"/>
+      <stop offset="100%" stop-color="#1ed28a"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="0.4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
-  <rect width="${size}" height="${size}" rx="${Math.round(size * 0.22)}" fill="url(#bg)"/>
-  <g transform="translate(${offset},${offset}) scale(${iconSize / 24})"
-     fill="none" stroke="white" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/>
-    <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/>
-    <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>
-    <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/>
-    <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/>
-    <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/>
-    <path d="M19.938 10.5a4 4 0 0 1 .585.396"/>
-    <path d="M6 18a4 4 0 0 1-1.967-.516"/>
-    <path d="M19.967 17.484A4 4 0 0 1 18 18"/>
+  <rect width="32" height="32" rx="7" fill="#080a10"/>
+  <polygon points="14,6 17,6 13.5,26 10.5,26" fill="url(#stem)" opacity="0.95"/>
+  <polygon points="13.5,6 24,6 22.8,10 12.3,10" fill="url(#top)" opacity="0.95"/>
+  <polygon points="12,14.5 20.5,14.5 19.6,18 11.1,18" fill="url(#mid)" opacity="0.9"/>
+  <polygon points="14,6 17,6 15.8,10 12.8,10" fill="#14c896" opacity="0.15"/>
+  <polygon points="12.6,14.5 14.8,14.5 14.2,18 11.9,18" fill="#10b080" opacity="0.12"/>
+  <circle cx="24" cy="8" r="1.1" fill="#32e696" opacity="0.85" filter="url(#glow)"/>
+  <circle cx="24" cy="8" r="0.4" fill="#c8ffe4" opacity="0.9"/>
+  <circle cx="20.5" cy="16.2" r="0.9" fill="#32e696" opacity="0.75" filter="url(#glow)"/>
+  <circle cx="20.5" cy="16.2" r="0.35" fill="#c8ffe4" opacity="0.85"/>
+  <circle cx="12" cy="26" r="0.85" fill="#32e696" opacity="0.65" filter="url(#glow)"/>
+  <circle cx="12" cy="26" r="0.3" fill="#c8ffe4" opacity="0.8"/>
+  <g opacity="0.2" stroke-width="0.4" fill="none" stroke="#32e696">
+    <line x1="24" y1="8" x2="20.5" y2="16.2"/>
+    <line x1="20.5" y1="16.2" x2="12" y2="26"/>
   </g>
 </svg>`);
 }
@@ -44,7 +58,7 @@ async function generateIcon(size, outputPath) {
 
   const buffer = canvas.toBuffer("image/png");
   fs.writeFileSync(outputPath, buffer);
-  console.log(`✓ Generated ${path.basename(outputPath)} (${size}×${size})`);
+  console.log(`Generated ${path.basename(outputPath)} (${size}x${size})`);
 }
 
 async function main() {
@@ -57,7 +71,7 @@ async function main() {
   // SVG favicon
   const faviconSvg = makeSvg(32).toString();
   fs.writeFileSync(path.join(__dirname, "..", "public", "favicon.svg"), faviconSvg);
-  console.log("✓ Generated favicon.svg");
+  console.log("Generated favicon.svg");
 
   console.log("\nDone! Icons generated in public/icons/");
 }
