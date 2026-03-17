@@ -10,8 +10,18 @@ import {
   LocalMessage,
 } from "@/lib/storage";
 import { MessageBubble } from "./MessageBubble";
-import { Send, ArrowRight } from "lucide-react";
+import { Send, ArrowRight, Sparkles, Database, BookOpen, Workflow } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
+
+function SuggestionIcon({ type, size = 16 }: { type: string; size?: number }) {
+  switch (type) {
+    case "database": return <Database size={size} />;
+    case "workflow": return <Workflow size={size} />;
+    case "sparkles": return <Sparkles size={size} />;
+    case "book": return <BookOpen size={size} />;
+    default: return <Sparkles size={size} />;
+  }
+}
 
 interface ChatMessage {
   id: string;
@@ -29,10 +39,10 @@ interface Props {
 }
 
 const SUGGESTIONS = [
-  "What is a Lakehouse in Microsoft Fabric?",
-  "How do Data Pipelines work in Fabric?",
-  "Explain OneLake architecture",
-  "What are Fabric notebooks?",
+  { text: "What is a Lakehouse in Microsoft Fabric?", icon: "database" },
+  { text: "How do Data Pipelines work in Fabric?", icon: "workflow" },
+  { text: "Explain OneLake architecture", icon: "sparkles" },
+  { text: "What are Fabric notebooks?", icon: "book" },
 ];
 
 export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
@@ -181,24 +191,35 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
       <div className="messages-area">
         {messages.length === 0 ? (
           <div className="welcome">
+            <div className="welcome-glow" />
             <div className="welcome-icon">
-              <FabricMindLogo size={64} />
+              <FabricMindLogo size={72} />
             </div>
             <h2>Ask anything about Microsoft Fabric</h2>
-            <p>
+            <p className="welcome-sub">
               Powered by RAG with cited sources from official documentation.
             </p>
-            <div className="suggestions">
+            <div className="suggestions-grid">
               {SUGGESTIONS.map((s, i) => (
                 <button
-                  key={s}
-                  onClick={() => handleSend(s)}
-                  style={{ animationDelay: `${300 + i * 80}ms` }}
+                  key={s.text}
+                  className="suggestion-card"
+                  onClick={() => handleSend(s.text)}
+                  style={{ animationDelay: `${400 + i * 100}ms` }}
                 >
-                  {s}
+                  <span className="suggestion-icon">
+                    <SuggestionIcon type={s.icon} size={18} />
+                  </span>
+                  <span className="suggestion-text">{s.text}</span>
+                  <span className="suggestion-arrow">
+                    <ArrowRight size={14} />
+                  </span>
                 </button>
               ))}
             </div>
+            <p className="welcome-hint">
+              Press <kbd>Enter</kbd> to send, <kbd>Shift+Enter</kbd> for new line
+            </p>
           </div>
         ) : (
           <>
@@ -234,7 +255,9 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
                       onClick={() => handleSend(s)}
                       style={{ animationDelay: `${i * 80}ms` }}
                     >
-                      <ArrowRight size={14} />
+                      <span className="followup-icon">
+                        <ArrowRight size={14} />
+                      </span>
                       <span>{s}</span>
                     </button>
                   ))}
@@ -270,6 +293,9 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
             <Send size={18} />
           </button>
         </div>
+        <p className="input-footer">
+          FabricMind can make mistakes. Always verify with official docs.
+        </p>
       </div>
 
       <style jsx>{`
@@ -283,6 +309,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           overflow-y: auto;
           padding: 20px 0;
         }
+        /* ── Welcome screen ── */
         .welcome {
           display: flex;
           flex-direction: column;
@@ -291,54 +318,141 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           height: 100%;
           text-align: center;
           padding: 40px 20px;
-          animation: fadeInScale 0.5s var(--ease-out-expo) both;
+          animation: fadeInScale 0.6s var(--ease-out-expo) both;
+          position: relative;
+        }
+        .welcome-glow {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -60%);
+          width: 300px;
+          height: 300px;
+          background: radial-gradient(circle, var(--accent-dim) 0%, transparent 70%);
+          opacity: 0.6;
+          pointer-events: none;
+          animation: fadeIn 1.2s ease both;
         }
         .welcome-icon {
-          margin-bottom: 20px;
+          margin-bottom: 24px;
           color: var(--accent);
           animation: pulseGlow 3s ease-in-out infinite;
+          position: relative;
+          z-index: 1;
         }
         .welcome h2 {
-          font-size: 1.5rem;
+          font-size: 1.6rem;
           font-weight: 700;
-          margin-bottom: 8px;
+          margin-bottom: 10px;
           background: var(--accent-gradient);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
+          position: relative;
+          z-index: 1;
         }
-        .welcome p {
+        .welcome-sub {
           color: var(--text-secondary);
           font-size: 0.95rem;
-          margin-bottom: 32px;
+          margin-bottom: 36px;
+          position: relative;
+          z-index: 1;
         }
-        .suggestions {
+        .suggestions-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          max-width: 560px;
+          width: 100%;
+          position: relative;
+          z-index: 1;
+        }
+        .suggestion-card {
           display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          justify-content: center;
-          max-width: 600px;
-        }
-        .suggestions button {
-          padding: 10px 16px;
+          align-items: center;
+          gap: 12px;
+          padding: 14px 16px;
           background: var(--bg-secondary);
           border: 1px solid var(--border);
-          border-radius: 20px;
+          border-radius: 14px;
           color: var(--text-primary);
           font-size: 0.85rem;
           cursor: pointer;
+          text-align: left;
           transition: border-color 0.25s var(--ease-out-expo),
                       background 0.25s,
                       transform 0.25s var(--ease-spring),
                       box-shadow 0.25s;
-          animation: slideInUp 0.4s var(--ease-out-expo) both;
+          animation: slideInUp 0.45s var(--ease-out-expo) both;
         }
-        .suggestions button:hover {
+        .suggestion-card:hover {
           border-color: var(--accent);
           background: var(--accent-dim);
-          transform: translateY(-2px);
+          transform: translateY(-3px);
           box-shadow: var(--accent-glow);
         }
+        .suggestion-card:active {
+          transform: translateY(0) scale(0.98);
+        }
+        .suggestion-icon {
+          width: 36px;
+          height: 36px;
+          min-width: 36px;
+          border-radius: 10px;
+          background: var(--accent-dim);
+          color: var(--accent);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: background 0.25s, color 0.25s;
+        }
+        .suggestion-card:hover .suggestion-icon {
+          background: var(--accent);
+          color: white;
+        }
+        .suggestion-text {
+          flex: 1;
+          line-height: 1.35;
+        }
+        .suggestion-arrow {
+          color: var(--text-secondary);
+          opacity: 0;
+          transform: translateX(-4px);
+          transition: opacity 0.25s, transform 0.25s var(--ease-out-expo), color 0.25s;
+          flex-shrink: 0;
+        }
+        .suggestion-card:hover .suggestion-arrow {
+          opacity: 1;
+          transform: translateX(0);
+          color: var(--accent);
+        }
+        .welcome-hint {
+          margin-top: 28px;
+          font-size: 0.75rem;
+          color: var(--text-secondary);
+          opacity: 0.5;
+          position: relative;
+          z-index: 1;
+          animation: fadeIn 1s ease 1s both;
+        }
+        .welcome-hint kbd {
+          display: inline-block;
+          padding: 2px 6px;
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          font-size: 0.7rem;
+          font-family: inherit;
+        }
+        @media (max-width: 560px) {
+          .suggestions-grid {
+            grid-template-columns: 1fr;
+          }
+          .welcome h2 {
+            font-size: 1.3rem;
+          }
+        }
+        /* ── Follow-up suggestions ── */
         .followup-suggestions {
           max-width: 900px;
           margin: 8px auto 0;
@@ -347,11 +461,11 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           animation: fadeIn 0.4s var(--ease-out-expo) both;
         }
         .followup-label {
-          font-size: 0.75rem;
+          font-size: 0.7rem;
           font-weight: 600;
           color: var(--text-secondary);
           text-transform: uppercase;
-          letter-spacing: 0.5px;
+          letter-spacing: 0.8px;
           margin-bottom: 8px;
         }
         .followup-list {
@@ -362,28 +476,47 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         .followup-btn {
           display: flex;
           align-items: center;
-          gap: 8px;
-          padding: 10px 14px;
+          gap: 10px;
+          padding: 11px 14px;
           background: var(--bg-secondary);
           border: 1px solid var(--border);
-          border-radius: 10px;
+          border-radius: 12px;
           color: var(--text-primary);
           font-size: 0.85rem;
           cursor: pointer;
           text-align: left;
-          transition: border-color 0.2s, background 0.2s, transform 0.15s var(--ease-spring);
+          transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease-spring);
           animation: slideInUp 0.35s var(--ease-out-expo) both;
         }
         .followup-btn:hover {
           border-color: var(--accent);
           background: var(--accent-dim);
-          transform: translateX(4px);
+          transform: translateX(6px);
+        }
+        .followup-btn:active {
+          transform: translateX(3px) scale(0.98);
+        }
+        .followup-icon {
+          width: 28px;
+          height: 28px;
+          min-width: 28px;
+          border-radius: 8px;
+          background: var(--accent-dim);
+          color: var(--accent);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: background 0.2s, color 0.2s;
+        }
+        .followup-btn:hover .followup-icon {
+          background: var(--accent);
+          color: white;
         }
         .followup-btn span {
           flex: 1;
         }
         .input-bar {
-          padding: 16px 24px;
+          padding: 12px 24px 8px;
           border-top: 1px solid var(--glass-border);
           background: var(--glass-bg);
           backdrop-filter: blur(var(--glass-blur));
@@ -396,8 +529,8 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           align-items: flex-end;
           gap: 8px;
           background: var(--bg-secondary);
-          border: 1px solid var(--border);
-          border-radius: 14px;
+          border: 1.5px solid var(--border);
+          border-radius: 16px;
           padding: 8px 12px;
           transition: border-color 0.3s, box-shadow 0.3s;
         }
@@ -454,8 +587,18 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           transform: scale(0.95);
         }
         .send-btn:disabled {
-          opacity: 0.35;
+          opacity: 0.3;
           cursor: not-allowed;
+        }
+        .input-footer {
+          text-align: center;
+          font-size: 0.68rem;
+          color: var(--text-secondary);
+          opacity: 0.5;
+          margin-top: 6px;
+          max-width: 900px;
+          margin-left: auto;
+          margin-right: auto;
         }
       `}</style>
     </div>

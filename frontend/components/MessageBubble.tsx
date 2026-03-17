@@ -95,18 +95,26 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
       <style jsx>{`
         .message {
           display: flex;
-          gap: 12px;
-          padding: 16px 24px;
+          gap: 14px;
+          padding: 18px 24px;
           max-width: 900px;
           margin: 0 auto;
           width: 100%;
           animation: fadeIn 0.35s var(--ease-out-expo) both;
         }
+        .message.user {
+          padding-bottom: 6px;
+        }
         .message.assistant {
           background: var(--bg-secondary);
-          border-radius: 12px;
+          border: 1px solid transparent;
+          border-radius: 16px;
           margin-top: 4px;
           margin-bottom: 4px;
+          transition: border-color 0.3s;
+        }
+        .message.assistant:hover {
+          border-color: var(--border);
         }
         .message-avatar {
           width: 36px;
@@ -118,9 +126,11 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
           justify-content: center;
           color: white;
           flex-shrink: 0;
+          margin-top: 2px;
         }
         .message.user .message-avatar {
           background: var(--accent-gradient);
+          box-shadow: 0 2px 8px rgba(0, 190, 140, 0.2);
         }
         .message.assistant .message-avatar {
           background: var(--bg-tertiary);
@@ -156,17 +166,17 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
           margin: 8px 0;
         }
         .sources-list {
-          margin-top: 12px;
-          padding-top: 12px;
+          margin-top: 14px;
+          padding-top: 14px;
           border-top: 1px solid var(--border);
         }
         .sources-label {
-          font-size: 0.8rem;
+          font-size: 0.7rem;
           font-weight: 600;
           color: var(--text-secondary);
           margin-bottom: 8px;
           text-transform: uppercase;
-          letter-spacing: 0.5px;
+          letter-spacing: 0.8px;
         }
 
         /* Feedback */
@@ -224,19 +234,18 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
         /* Loading */
         .loading-state {
           display: flex;
-          flex-direction: column;
-          gap: 8px;
+          align-items: center;
+          gap: 12px;
+          padding: 4px 0;
         }
         .loading-text {
-          font-size: 0.8rem;
+          font-size: 0.82rem;
           color: var(--text-secondary);
-          font-style: italic;
           animation: pulse 2s ease-in-out infinite;
         }
         .loading-dots {
           display: flex;
-          gap: 4px;
-          padding: 8px 0;
+          gap: 5px;
         }
         .loading-dots span {
           width: 8px;
@@ -248,8 +257,8 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
         .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
         .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
         @keyframes bounce {
-          0%, 80%, 100% { transform: scale(0); }
-          40% { transform: scale(1); }
+          0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+          40% { transform: scale(1); opacity: 1; }
         }
       `}</style>
     </div>

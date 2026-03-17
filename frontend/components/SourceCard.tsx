@@ -1,7 +1,7 @@
 "use client";
 
 import { Source } from "@/lib/api";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, FileText } from "lucide-react";
 
 interface Props {
   source: Source;
@@ -16,7 +16,10 @@ export function SourceCard({ source, index }: Props) {
       rel="noopener noreferrer"
       className="source-card"
     >
-      <span className="source-index">[{index}]</span>
+      <span className="source-index">
+        <FileText size={12} />
+        <span>{index}</span>
+      </span>
       <div className="source-info">
         <span className="source-title">{source.title}</span>
         {source.heading && (
@@ -39,11 +42,11 @@ export function SourceCard({ source, index }: Props) {
         .source-card {
           display: flex;
           align-items: flex-start;
-          gap: 10px;
-          padding: 10px 12px;
+          gap: 12px;
+          padding: 12px 14px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 10px;
+          border-radius: 12px;
           margin-bottom: 6px;
           text-decoration: none;
           color: var(--text-primary);
@@ -59,12 +62,27 @@ export function SourceCard({ source, index }: Props) {
           transform: translateY(-2px);
           box-shadow: var(--accent-glow);
         }
+        .source-card:active {
+          transform: translateY(0) scale(0.99);
+        }
         .source-index {
-          font-size: 0.75rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          font-size: 0.7rem;
           font-weight: 700;
           color: var(--accent);
-          min-width: 24px;
+          background: var(--accent-dim);
+          min-width: 40px;
+          padding: 6px 8px;
+          border-radius: 8px;
           margin-top: 2px;
+          transition: background 0.25s, color 0.25s;
+        }
+        .source-card:hover .source-index {
+          background: var(--accent);
+          color: white;
         }
         .source-info {
           display: flex;
