@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   getSessions,
+  getMessages,
   deleteSession as deleteLocalSession,
   LocalSession,
 } from "@/lib/storage";
-import { MessageSquare, Trash2 } from "lucide-react";
+import { MessageSquare, Trash2, Search, X } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface Props {
   currentSessionId: string | null;
@@ -15,11 +17,26 @@ interface Props {
 
 export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
   const [sessions, setSessions] = useState<LocalSession[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const { t } = useLanguage();
 
   // Reload sessions whenever the active session changes
   useEffect(() => {
     setSessions(getSessions());
   }, [currentSessionId]);
+
+  // Filter sessions by search query (title + message content)
+  const filteredSessions = useMemo(() => {
+    if (!searchQuery.trim()) return sessions;
+    const q = searchQuery.toLowerCase();
+    return sessions.filter((session) => {
+      // Match on title
+      if (session.title.toLowerCase().includes(q)) return true;
+      // Match on message content
+      const msgs = getMessages(session.id);
+      return msgs.some((m) => m.content.toLowerCase().includes(q));
+    });
+  }, [sessions, searchQuery]);
 
   function handleDelete(e: React.MouseEvent, sessionId: string) {
     e.stopPropagation();
@@ -32,12 +49,31 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
 
   return (
     <div className="history-section">
-      <h3 className="section-title">History</h3>
+      <h3 className="section-title">{t("history.title")}</h3>
+
+      {/* Search bar */}
+      <div className="search-bar">
+        <Search size={14} className="search-icon" />
+        <input
+          type="text"
+          placeholder={t("history.search")}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="search-input"
+        />
+        {searchQuery && (
+          <button className="search-clear" onClick={() => setSearchQuery("")}>
+            <X size={12} />
+          </button>
+        )}
+      </div>
 
       {sessions.length === 0 ? (
-        <p className="empty-text">No conversations yet</p>
+        <p className="empty-text">{t("history.empty")}</p>
+      ) : filteredSessions.length === 0 ? (
+        <p className="empty-text">{t("history.noResults")}</p>
       ) : (
-        sessions.map((session, i) => (
+        filteredSessions.map((session, i) => (
           <button
             key={session.id}
             className={`session-btn ${currentSessionId === session.id ? "active" : ""}`}
@@ -71,8 +107,59 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
           text-transform: uppercase;
           letter-spacing: 0.5px;
           color: var(--text-secondary);
-          margin-bottom: 8px;
+          margin-bottom: 10px;
         }
+
+        /* ── Search bar ── */
+        .search-bar {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 10px;
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          margin-bottom: 10px;
+          transition: border-color 0.25s, box-shadow 0.25s;
+        }
+        .search-bar:focus-within {
+          border-color: var(--accent);
+          box-shadow: 0 0 0 2px var(--accent-dim);
+        }
+        .search-bar :global(.search-icon) {
+          color: var(--text-secondary);
+          flex-shrink: 0;
+        }
+        .search-input {
+          flex: 1;
+          background: none;
+          border: none;
+          outline: none;
+          color: var(--text-primary);
+          font-size: 0.8rem;
+          font-family: inherit;
+          min-width: 0;
+        }
+        .search-input::placeholder {
+          color: var(--text-secondary);
+          opacity: 0.6;
+        }
+        .search-clear {
+          background: none;
+          border: none;
+          color: var(--text-secondary);
+          cursor: pointer;
+          padding: 2px;
+          border-radius: 4px;
+          display: flex;
+          align-items: center;
+          transition: color 0.15s, background 0.15s;
+        }
+        .search-clear:hover {
+          color: var(--text-primary);
+          background: var(--border);
+        }
+
         .empty-text {
           font-size: 0.85rem;
           color: var(--text-secondary);

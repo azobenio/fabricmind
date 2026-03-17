@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { sendMessage, submitFeedback, Source } from "@/lib/api";
 import {
   getMessages,
@@ -10,8 +10,10 @@ import {
   LocalMessage,
 } from "@/lib/storage";
 import { MessageBubble } from "./MessageBubble";
+import { VoiceInput } from "./VoiceInput";
 import { Send, ArrowRight, Sparkles, Database, BookOpen, Workflow } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
+import { useLanguage } from "@/lib/i18n";
 
 function SuggestionIcon({ type, size = 16 }: { type: string; size?: number }) {
   switch (type) {
@@ -38,13 +40,6 @@ interface Props {
   category: string | null;
 }
 
-const SUGGESTIONS = [
-  { text: "What is a Lakehouse in Microsoft Fabric?", icon: "database" },
-  { text: "How do Data Pipelines work in Fabric?", icon: "workflow" },
-  { text: "Explain OneLake architecture", icon: "sparkles" },
-  { text: "What are Fabric notebooks?", icon: "book" },
-];
-
 export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -52,6 +47,15 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(sessionId);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const { t, language } = useLanguage();
+
+  // Build localized suggestions
+  const SUGGESTIONS = [
+    { text: t("suggestion.1"), icon: "database" },
+    { text: t("suggestion.2"), icon: "workflow" },
+    { text: t("suggestion.3"), icon: "sparkles" },
+    { text: t("suggestion.4"), icon: "book" },
+  ];
 
   // Sync session from parent & load messages from localStorage
   useEffect(() => {
@@ -59,7 +63,6 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     if (!sessionId) {
       setMessages([]);
     } else {
-      // Load messages from localStorage
       const stored = getMessages(sessionId);
       if (stored.length > 0) {
         setMessages(
@@ -100,7 +103,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     // Create session if needed
     let activeSessionId = currentSessionId;
     if (!activeSessionId) {
-      const title = message.length > 80 ? message.slice(0, 80) + "…" : message;
+      const title = message.length > 80 ? message.slice(0, 80) + "\u2026" : message;
       const session = createSession(title);
       activeSessionId = session.id;
       setCurrentSessionId(activeSessionId);
@@ -157,8 +160,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
       const errorMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: "assistant",
-        content:
-          "Sorry, an error occurred while processing your question. Please try again.",
+        content: t("error.chat"),
       };
       setMessages((prev) => [...prev, errorMsg]);
     } finally {
@@ -179,6 +181,12 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     }
   }
 
+  const handleVoiceTranscript = useCallback((text: string) => {
+    setInput((prev) => (prev ? prev + " " + text : text));
+    // Focus the textarea so the user can review before sending
+    inputRef.current?.focus();
+  }, []);
+
   const lastMessage = messages[messages.length - 1];
   const showSuggestions =
     !loading &&
@@ -195,9 +203,9 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
             <div className="welcome-icon">
               <FabricMindLogo size={72} />
             </div>
-            <h2>Ask anything about Microsoft Fabric</h2>
+            <h2>{t("welcome.title")}</h2>
             <p className="welcome-sub">
-              Powered by RAG with cited sources from official documentation.
+              {t("welcome.subtitle")}
             </p>
             <div className="suggestions-grid">
               {SUGGESTIONS.map((s, i) => (
@@ -218,7 +226,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
               ))}
             </div>
             <p className="welcome-hint">
-              Press <kbd>Enter</kbd> to send, <kbd>Shift+Enter</kbd> for new line
+              {t("welcome.hint.enter")} <kbd>Enter</kbd> {t("welcome.hint.text")} <kbd>Shift+Enter</kbd> {t("welcome.hint.newline")}
             </p>
           </div>
         ) : (
@@ -246,7 +254,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
 
             {showSuggestions && (
               <div className="followup-suggestions">
-                <p className="followup-label">Related questions</p>
+                <p className="followup-label">{t("followup.label")}</p>
                 <div className="followup-list">
                   {lastMessage.suggestions!.map((s, i) => (
                     <button
@@ -281,10 +289,11 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about Microsoft Fabric..."
+            placeholder={t("input.placeholder")}
             rows={1}
             disabled={loading}
           />
+          <VoiceInput onTranscript={handleVoiceTranscript} disabled={loading} />
           <button
             className="send-btn"
             onClick={() => handleSend()}
@@ -294,7 +303,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           </button>
         </div>
         <p className="input-footer">
-          FabricMind can make mistakes. Always verify with official docs.
+          {t("input.footer")}
         </p>
       </div>
 
@@ -435,7 +444,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           z-index: 1;
           animation: fadeIn 1s ease 1s both;
         }
-        .welcome-hint kbd {
+        .welcome-hint :global(kbd) {
           display: inline-block;
           padding: 2px 6px;
           background: var(--bg-tertiary);

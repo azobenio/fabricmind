@@ -9,6 +9,8 @@ import { warmUpServer } from "@/lib/api";
 import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X } from "lucide-react";
 import { FabricMindLogo } from "@/components/FabricMindLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { useLanguage } from "@/lib/i18n";
 
 type ServerStatus = "waking" | "ready" | "error";
 
@@ -18,6 +20,7 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<ServerStatus>("waking");
   const [showBetaBanner, setShowBetaBanner] = useState(true);
+  const { t } = useLanguage();
 
   // Warm up the API on first load
   useEffect(() => {
@@ -43,13 +46,13 @@ export default function Home() {
         <div className="status-banner waking">
           <span className="status-spinner" />
           <span className="banner-text">
-            Waking up the server... This may take up to 50 seconds on first visit.
+            {t("banner.waking")}
           </span>
         </div>
       )}
       {serverStatus === "error" && (
         <div className="status-banner error">
-          Server is unreachable. Please refresh the page or try again later.
+          {t("banner.error")}
         </div>
       )}
 
@@ -60,7 +63,7 @@ export default function Home() {
             <FlaskConical size={14} />
             <span className="beta-tag">BETA</span>
             <span className="beta-text">
-              FabricMind is in beta — your feedback helps us improve!
+              {t("banner.beta")}
             </span>
             <a
               href="https://tally.so/r/Gx1Oej"
@@ -69,7 +72,7 @@ export default function Home() {
               className="beta-link"
             >
               <MessageSquareHeart size={14} />
-              Give Feedback
+              {t("banner.feedback")}
             </a>
           </div>
           <button className="beta-close" onClick={() => setShowBetaBanner(false)}>
@@ -95,14 +98,17 @@ export default function Home() {
                 </span>
                 FabricMind
               </h1>
-              <ThemeToggle />
+              <div className="header-actions">
+                <LanguageToggle />
+                <ThemeToggle />
+              </div>
             </div>
             <button
               className="new-chat-btn"
               onClick={() => setCurrentSessionId(null)}
             >
               <Plus size={16} />
-              New Chat
+              {t("sidebar.newChat")}
             </button>
             <InstallButton />
           </div>
@@ -296,6 +302,12 @@ export default function Home() {
           align-items: center;
           justify-content: space-between;
           margin-bottom: 16px;
+        }
+
+        .header-actions {
+          display: flex;
+          align-items: center;
+          gap: 6px;
         }
 
         .logo {

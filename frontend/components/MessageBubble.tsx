@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Source } from "@/lib/api";
 import { SourceCard } from "./SourceCard";
 import ReactMarkdown from "react-markdown";
-import { User, ThumbsUp, ThumbsDown } from "lucide-react";
+import { User, ThumbsUp, ThumbsDown, Copy, Check, Download } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
+import { useLanguage } from "@/lib/i18n";
 
 interface Props {
   role: "user" | "assistant";
@@ -18,6 +19,8 @@ interface Props {
 export function MessageBubble({ role, content, sources, isLoading, onFeedback }: Props) {
   const [elapsed, setElapsed] = useState(0);
   const [feedbackGiven, setFeedbackGiven] = useState<"up" | "down" | null>(null);
+  const [copied, setCopied] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (!isLoading) { setElapsed(0); return; }
@@ -30,6 +33,47 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
     setFeedbackGiven(type);
     onFeedback?.(type);
   }
+
+  const handleCopy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback for older browsers
+      const textarea = document.createElement("textarea");
+      textarea.value = content;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  }, [content]);
+
+  const handleDownload = useCallback(() => {
+    // Build markdown content with sources
+    let md = content;
+    if (sources && sources.length > 0) {
+      md += "\n\n---\n\n**Sources:**\n";
+      sources.forEach((s, i) => {
+        md += `${i + 1}. [${s.title}](${s.url}) — ${s.heading} (${Math.round(s.score * 100)}% match)\n`;
+      });
+    }
+
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `fabricmind-response-${Date.now()}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [content, sources]);
 
   return (
     <div className={`message ${role}`}>
@@ -44,10 +88,10 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
             </div>
             <p className="loading-text">
               {elapsed < 5
-                ? "Searching documentation..."
+                ? t("loading.searching")
                 : elapsed < 15
-                ? "Analyzing and ranking sources..."
-                : "Server is waking up, hang tight..."}
+                ? t("loading.analyzing")
+                : t("loading.waking")}
             </p>
           </div>
         ) : (
@@ -55,9 +99,32 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
             <div className="message-content">
               <ReactMarkdown>{content}</ReactMarkdown>
             </div>
+
+            {/* Export actions for assistant messages */}
+            {role === "assistant" && content && (
+              <div className="export-row">
+                <button
+                  className={`export-btn ${copied ? "copied" : ""}`}
+                  onClick={handleCopy}
+                  title={copied ? t("export.copied") : t("export.copy")}
+                >
+                  {copied ? <Check size={13} /> : <Copy size={13} />}
+                  <span>{copied ? t("export.copied") : t("export.copy")}</span>
+                </button>
+                <button
+                  className="export-btn"
+                  onClick={handleDownload}
+                  title={t("export.download")}
+                >
+                  <Download size={13} />
+                  <span>{t("export.download")}</span>
+                </button>
+              </div>
+            )}
+
             {sources && sources.length > 0 && (
               <div className="sources-list">
-                <p className="sources-label">Sources:</p>
+                <p className="sources-label">{t("sources.label")}</p>
                 {sources.map((source, i) => (
                   <SourceCard key={i} source={source} index={i + 1} />
                 ))}
@@ -66,7 +133,7 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
             {role === "assistant" && content && onFeedback && (
               <div className="feedback-row">
                 <span className="feedback-label">
-                  {feedbackGiven ? "Thanks for your feedback!" : "Was this helpful?"}
+                  {feedbackGiven ? t("feedback.thanks") : t("feedback.ask")}
                 </span>
                 <div className="feedback-buttons">
                   <button
@@ -165,6 +232,43 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
           padding-left: 20px;
           margin: 8px 0;
         }
+
+        /* ── Export row ── */
+        .export-row {
+          display: flex;
+          gap: 4px;
+          margin-top: 10px;
+          opacity: 0;
+          transition: opacity 0.2s;
+        }
+        .message.assistant:hover .export-row {
+          opacity: 1;
+        }
+        .export-btn {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 4px 10px;
+          background: transparent;
+          border: 1px solid var(--border);
+          border-radius: 6px;
+          color: var(--text-secondary);
+          font-size: 0.7rem;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s var(--ease-out-expo);
+        }
+        .export-btn:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+          background: var(--accent-dim);
+        }
+        .export-btn.copied {
+          border-color: var(--success);
+          color: var(--success);
+          background: rgba(34, 197, 94, 0.1);
+        }
+
         .sources-list {
           margin-top: 14px;
           padding-top: 14px;
