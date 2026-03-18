@@ -6,10 +6,11 @@ import { FilterSidebar } from "@/components/FilterSidebar";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer } from "@/lib/api";
-import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X } from "lucide-react";
+import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X, Settings } from "lucide-react";
 import { FabricMindLogo } from "@/components/FabricMindLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { SettingsPanel } from "@/components/SettingsPanel";
 import { useLanguage } from "@/lib/i18n";
 
 type ServerStatus = "waking" | "ready" | "error";
@@ -20,6 +21,7 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<ServerStatus>("waking");
   const [showBetaBanner, setShowBetaBanner] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
   const { t } = useLanguage();
 
   // Warm up the API on first load
@@ -101,6 +103,13 @@ export default function Home() {
               <div className="header-actions">
                 <LanguageToggle />
                 <ThemeToggle />
+                <button
+                  className="settings-btn"
+                  onClick={() => setShowSettings(true)}
+                  title="Settings"
+                >
+                  <Settings size={16} />
+                </button>
               </div>
             </div>
             <button
@@ -141,6 +150,9 @@ export default function Home() {
           />
         </main>
       </div>
+
+      {/* Settings panel */}
+      <SettingsPanel open={showSettings} onClose={() => setShowSettings(false)} />
 
       <style jsx>{`
         .app-layout {
@@ -324,6 +336,26 @@ export default function Home() {
           align-items: center;
           color: var(--accent);
           animation: pulseGlow 3s ease-in-out infinite;
+        }
+
+        .settings-btn {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          border: 1px solid var(--border);
+          background: transparent;
+          color: var(--text-secondary);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s;
+        }
+        .settings-btn:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+          background: var(--accent-dim);
+          transform: rotate(45deg);
         }
 
         .new-chat-btn {

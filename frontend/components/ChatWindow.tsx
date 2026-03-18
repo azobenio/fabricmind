@@ -7,6 +7,7 @@ import {
   saveMessages,
   createSession,
   updateSessionTitle,
+  autoTagSession,
   LocalMessage,
 } from "@/lib/storage";
 import { MessageBubble } from "./MessageBubble";
@@ -32,6 +33,7 @@ interface ChatMessage {
   sources?: Source[];
   suggestions?: string[];
   userQuestion?: string;
+  isStreaming?: boolean;
 }
 
 interface Props {
@@ -94,6 +96,19 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     }
   }, [input]);
 
+  const streamingEnabled = typeof window !== "undefined"
+    ? localStorage.getItem("fabricmind-streaming") !== "false"
+    : true;
+
+  const streamIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Cleanup streaming interval on unmount
+  useEffect(() => {
+    return () => {
+      if (streamIntervalRef.current) clearInterval(streamIntervalRef.current);
+    };
+  }, []);
+
   async function handleSend(text?: string) {
     const message = text || input.trim();
     if (!message || loading) return;
@@ -102,12 +117,18 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
 
     // Create session if needed
     let activeSessionId = currentSessionId;
+    const isNewSession = !activeSessionId;
     if (!activeSessionId) {
       const title = message.length > 80 ? message.slice(0, 80) + "\u2026" : message;
       const session = createSession(title);
       activeSessionId = session.id;
       setCurrentSessionId(activeSessionId);
       onSessionCreated(activeSessionId);
+    }
+
+    // Auto-tag on first message
+    if (isNewSession) {
+      autoTagSession(activeSessionId, message);
     }
 
     // Add user message
@@ -128,16 +149,67 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
 
       const response = await sendMessage(message, category, history);
 
-      // Add assistant message
-      const assistantMsg: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: response.answer,
-        sources: response.sources,
-        suggestions: response.suggestions || [],
-        userQuestion: message,
-      };
-      setMessages((prev) => [...prev, assistantMsg]);
+      const assistantId = crypto.randomUUID();
+      const fullContent = response.answer;
+
+      if (streamingEnabled && fullContent.length > 0) {
+        // Typewriter streaming effect
+        let charIndex = 0;
+        const chunkSize = 3; // characters per tick
+        const intervalMs = 12; // ms per tick (~250 chars/sec)
+
+        // Add partial message
+        const partialMsg: ChatMessage = {
+          id: assistantId,
+          role: "assistant",
+          content: "",
+          sources: [],
+          suggestions: [],
+          userQuestion: message,
+          isStreaming: true,
+        };
+        setMessages((prev) => [...prev, partialMsg]);
+        setLoading(false);
+
+        await new Promise<void>((resolve) => {
+          streamIntervalRef.current = setInterval(() => {
+            charIndex = Math.min(charIndex + chunkSize, fullContent.length);
+            const partial = fullContent.slice(0, charIndex);
+
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? {
+                      ...m,
+                      content: partial,
+                      isStreaming: charIndex < fullContent.length,
+                      sources: charIndex >= fullContent.length ? response.sources : [],
+                      suggestions: charIndex >= fullContent.length ? (response.suggestions || []) : [],
+                    }
+                  : m
+              )
+            );
+
+            if (charIndex >= fullContent.length) {
+              clearInterval(streamIntervalRef.current!);
+              streamIntervalRef.current = null;
+              resolve();
+            }
+          }, intervalMs);
+        });
+      } else {
+        // Instant display (no streaming)
+        const assistantMsg: ChatMessage = {
+          id: assistantId,
+          role: "assistant",
+          content: fullContent,
+          sources: response.sources,
+          suggestions: response.suggestions || [],
+          userQuestion: message,
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
+        setLoading(false);
+      }
 
       // Persist both messages to localStorage
       const userLocal: LocalMessage = {
@@ -148,7 +220,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         createdAt: new Date().toISOString(),
       };
       const assistantLocal: LocalMessage = {
-        id: assistantMsg.id,
+        id: assistantId,
         role: "assistant",
         content: response.answer,
         sources: response.sources,
@@ -237,8 +309,9 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
                 role={msg.role}
                 content={msg.content}
                 sources={msg.sources}
+                isStreaming={msg.isStreaming}
                 onFeedback={
-                  msg.role === "assistant" && msg.content
+                  msg.role === "assistant" && msg.content && !msg.isStreaming
                     ? (fb) => handleFeedback(msg, fb)
                     : undefined
                 }

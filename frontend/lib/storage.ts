@@ -6,6 +6,7 @@
 export interface LocalSession {
   id: string;
   title: string;
+  tag?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -76,6 +77,42 @@ export function updateSessionTitle(id: string, title: string): void {
     session.updatedAt = new Date().toISOString();
     writeJSON(SESSIONS_KEY, sessions);
   }
+}
+
+export function updateSessionTag(id: string, tag: string): void {
+  const sessions = getSessions();
+  const session = sessions.find((s) => s.id === id);
+  if (session) {
+    session.tag = tag;
+    session.updatedAt = new Date().toISOString();
+    writeJSON(SESSIONS_KEY, sessions);
+  }
+}
+
+/** Auto-detect a tag from the first user message */
+export function autoTagSession(id: string, firstMessage: string): void {
+  const msg = firstMessage.toLowerCase();
+  let tag = "general";
+  if (msg.includes("lakehouse") || msg.includes("lake house") || msg.includes("delta")) {
+    tag = "lakehouse";
+  } else if (msg.includes("pipeline") || msg.includes("dataflow") || msg.includes("data flow")) {
+    tag = "pipelines";
+  } else if (msg.includes("notebook") || msg.includes("spark") || msg.includes("pyspark")) {
+    tag = "notebooks";
+  } else if (msg.includes("warehouse") || msg.includes("sql") || msg.includes("t-sql")) {
+    tag = "warehouse";
+  } else if (msg.includes("onelake") || msg.includes("one lake") || msg.includes("storage")) {
+    tag = "onelake";
+  } else if (msg.includes("power bi") || msg.includes("powerbi") || msg.includes("report") || msg.includes("dashboard")) {
+    tag = "power-bi";
+  } else if (msg.includes("real-time") || msg.includes("realtime") || msg.includes("eventstream") || msg.includes("kql")) {
+    tag = "real-time";
+  } else if (msg.includes("admin") || msg.includes("capacity") || msg.includes("governance") || msg.includes("security")) {
+    tag = "admin";
+  } else if (msg.includes("copilot") || msg.includes("ai") || msg.includes("machine learning") || msg.includes("ml model")) {
+    tag = "ai";
+  }
+  updateSessionTag(id, tag);
 }
 
 export function touchSession(id: string): void {

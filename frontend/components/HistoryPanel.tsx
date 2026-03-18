@@ -7,7 +7,7 @@ import {
   deleteSession as deleteLocalSession,
   LocalSession,
 } from "@/lib/storage";
-import { MessageSquare, Trash2, Search, X } from "lucide-react";
+import { MessageSquare, Trash2, Search, X, Tag } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
 interface Props {
@@ -18,6 +18,7 @@ interface Props {
 export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
   const [sessions, setSessions] = useState<LocalSession[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeTag, setActiveTag] = useState<string | null>(null);
   const { t } = useLanguage();
 
   // Reload sessions whenever the active session changes
@@ -25,18 +26,28 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
     setSessions(getSessions());
   }, [currentSessionId]);
 
-  // Filter sessions by search query (title + message content)
+  // Collect unique tags from sessions
+  const tags = useMemo(() => {
+    const tagSet = new Set<string>();
+    sessions.forEach((s) => { if (s.tag) tagSet.add(s.tag); });
+    return Array.from(tagSet).sort();
+  }, [sessions]);
+
+  // Filter sessions by search query and active tag
   const filteredSessions = useMemo(() => {
-    if (!searchQuery.trim()) return sessions;
-    const q = searchQuery.toLowerCase();
     return sessions.filter((session) => {
-      // Match on title
-      if (session.title.toLowerCase().includes(q)) return true;
-      // Match on message content
-      const msgs = getMessages(session.id);
-      return msgs.some((m) => m.content.toLowerCase().includes(q));
+      // Filter by tag
+      if (activeTag && session.tag !== activeTag) return false;
+      // Filter by search query
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        if (session.title.toLowerCase().includes(q)) return true;
+        const msgs = getMessages(session.id);
+        return msgs.some((m) => m.content.toLowerCase().includes(q));
+      }
+      return true;
     });
-  }, [sessions, searchQuery]);
+  }, [sessions, searchQuery, activeTag]);
 
   function handleDelete(e: React.MouseEvent, sessionId: string) {
     e.stopPropagation();
@@ -68,6 +79,27 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
         )}
       </div>
 
+      {/* Tag filter pills */}
+      {tags.length > 0 && (
+        <div className="tag-filters">
+          <button
+            className={`tag-pill ${activeTag === null ? "active" : ""}`}
+            onClick={() => setActiveTag(null)}
+          >
+            All
+          </button>
+          {tags.map((tag) => (
+            <button
+              key={tag}
+              className={`tag-pill ${activeTag === tag ? "active" : ""}`}
+              onClick={() => setActiveTag(activeTag === tag ? null : tag)}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      )}
+
       {sessions.length === 0 ? (
         <p className="empty-text">{t("history.empty")}</p>
       ) : filteredSessions.length === 0 ? (
@@ -84,6 +116,9 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
               <MessageSquare size={14} />
             </span>
             <span className="session-title">{session.title}</span>
+            {session.tag && session.tag !== "general" && (
+              <span className="session-tag">{session.tag}</span>
+            )}
             <button
               className="delete-btn"
               onClick={(e) => handleDelete(e, session.id)}
@@ -158,6 +193,49 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
         .search-clear:hover {
           color: var(--text-primary);
           background: var(--border);
+        }
+
+        /* ── Tag filters ── */
+        .tag-filters {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          margin-bottom: 10px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid var(--border);
+        }
+        .tag-pill {
+          padding: 3px 10px;
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          background: transparent;
+          color: var(--text-secondary);
+          font-size: 0.68rem;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s;
+          text-transform: capitalize;
+          white-space: nowrap;
+        }
+        .tag-pill:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+        }
+        .tag-pill.active {
+          background: var(--accent);
+          border-color: var(--accent);
+          color: white;
+        }
+
+        .session-tag {
+          font-size: 0.6rem;
+          padding: 1px 6px;
+          background: var(--accent-dim);
+          color: var(--accent);
+          border-radius: 4px;
+          text-transform: capitalize;
+          flex-shrink: 0;
+          font-weight: 500;
         }
 
         .empty-text {

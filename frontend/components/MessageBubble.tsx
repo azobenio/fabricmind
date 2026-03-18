@@ -13,10 +13,11 @@ interface Props {
   content: string;
   sources?: Source[];
   isLoading?: boolean;
+  isStreaming?: boolean;
   onFeedback?: (feedback: "up" | "down") => void;
 }
 
-export function MessageBubble({ role, content, sources, isLoading, onFeedback }: Props) {
+export function MessageBubble({ role, content, sources, isLoading, isStreaming, onFeedback }: Props) {
   const [elapsed, setElapsed] = useState(0);
   const [feedbackGiven, setFeedbackGiven] = useState<"up" | "down" | null>(null);
   const [copied, setCopied] = useState(false);
@@ -98,6 +99,7 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
           <>
             <div className="message-content">
               <ReactMarkdown>{content}</ReactMarkdown>
+              {isStreaming && <span className="streaming-cursor" />}
             </div>
 
             {/* Export actions for assistant messages */}
@@ -231,6 +233,19 @@ export function MessageBubble({ role, content, sources, isLoading, onFeedback }:
         .message-content :global(ol) {
           padding-left: 20px;
           margin: 8px 0;
+        }
+        .streaming-cursor {
+          display: inline-block;
+          width: 2px;
+          height: 1em;
+          background: var(--accent);
+          margin-left: 2px;
+          vertical-align: text-bottom;
+          animation: cursorBlink 0.8s step-end infinite;
+        }
+        @keyframes cursorBlink {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0; }
         }
 
         /* ── Export row ── */
