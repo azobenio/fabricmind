@@ -7,6 +7,7 @@ export interface LocalSession {
   id: string;
   title: string;
   tag?: string;
+  pinned?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -47,9 +48,12 @@ function writeJSON(key: string, value: unknown): void {
 // ---------- sessions ----------
 
 export function getSessions(): LocalSession[] {
-  return readJSON<LocalSession[]>(SESSIONS_KEY, []).sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-  );
+  return readJSON<LocalSession[]>(SESSIONS_KEY, []).sort((a, b) => {
+    // Pinned sessions always first
+    if (a.pinned && !b.pinned) return -1;
+    if (!a.pinned && b.pinned) return 1;
+    return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+  });
 }
 
 export function getSession(id: string): LocalSession | null {
@@ -148,6 +152,121 @@ export function saveMessages(sessionId: string, msgs: LocalMessage[]): void {
   messages.push(...msgs);
   writeJSON(`${MESSAGES_PREFIX}${sessionId}`, messages);
   touchSession(sessionId);
+}
+
+// ---------- pin ----------
+
+export function togglePin(id: string): void {
+  const sessions = getSessions();
+  const session = sessions.find((s) => s.id === id);
+  if (session) {
+    session.pinned = !session.pinned;
+    writeJSON(SESSIONS_KEY, sessions);
+  }
+}
+
+// ---------- share ----------
+
+export function exportConversationAsMarkdown(sessionId: string): string {
+  const session = getSession(sessionId);
+  const msgs = getMessages(sessionId);
+  let md = `# ${session?.title || "Conversation"}\n\n`;
+  md += `> Exported from FabricMind on ${new Date().toLocaleDateString()}\n\n---\n\n`;
+  for (const m of msgs) {
+    if (m.role === "user") {
+      md += `## You\n\n${m.content}\n\n`;
+    } else {
+      md += `## FabricMind\n\n${m.content}\n\n`;
+      if (m.sources && m.sources.length > 0) {
+        md += `**Sources:**\n`;
+        m.sources.forEach((s, i) => {
+          md += `${i + 1}. [${s.title}](${s.url}) — ${s.heading} (${Math.round(s.score * 100)}% match)\n`;
+        });
+        md += `\n`;
+      }
+    }
+    md += `---\n\n`;
+  }
+  return md;
+}
+
+// ---------- analytics ----------
+
+const ANALYTICS_KEY = "fm_analytics";
+
+export interface AnalyticsData {
+  totalQuestions: number;
+  totalSessions: number;
+  topTags: { tag: string; count: number }[];
+  questionsPerDay: { date: string; count: number }[];
+  streak: number;
+  lastActiveDate: string;
+}
+
+export function getAnalytics(): AnalyticsData {
+  const sessions = getSessions();
+  const totalSessions = sessions.length;
+
+  // Count questions across all sessions
+  let totalQuestions = 0;
+  const dayMap: Record<string, number> = {};
+  const tagMap: Record<string, number> = {};
+
+  for (const session of sessions) {
+    const msgs = getMessages(session.id);
+    const userMsgs = msgs.filter((m) => m.role === "user");
+    totalQuestions += userMsgs.length;
+
+    // Tag counts
+    if (session.tag) {
+      tagMap[session.tag] = (tagMap[session.tag] || 0) + 1;
+    }
+
+    // Questions per day
+    for (const m of userMsgs) {
+      const date = m.createdAt.slice(0, 10); // YYYY-MM-DD
+      dayMap[date] = (dayMap[date] || 0) + 1;
+    }
+  }
+
+  // Top tags sorted by count
+  const topTags = Object.entries(tagMap)
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  // Last 14 days activity
+  const today = new Date();
+  const questionsPerDay: { date: string; count: number }[] = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toISOString().slice(0, 10);
+    questionsPerDay.push({ date: dateStr, count: dayMap[dateStr] || 0 });
+  }
+
+  // Streak calculation
+  let streak = 0;
+  const todayStr = today.toISOString().slice(0, 10);
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toISOString().slice(0, 10);
+    if (dayMap[dateStr]) {
+      streak++;
+    } else if (i > 0) {
+      break;
+    }
+  }
+
+  return {
+    totalQuestions,
+    totalSessions,
+    topTags,
+    questionsPerDay,
+    streak,
+    lastActiveDate: todayStr,
+  };
 }
 
 // ---------- utility ----------

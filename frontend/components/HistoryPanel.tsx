@@ -5,9 +5,11 @@ import {
   getSessions,
   getMessages,
   deleteSession as deleteLocalSession,
+  togglePin,
+  exportConversationAsMarkdown,
   LocalSession,
 } from "@/lib/storage";
-import { MessageSquare, Trash2, Search, X, Tag } from "lucide-react";
+import { MessageSquare, Trash2, Search, X, Tag, Pin, Share2 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
 interface Props {
@@ -55,6 +57,30 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
     setSessions((prev) => prev.filter((s) => s.id !== sessionId));
     if (currentSessionId === sessionId) {
       onSelectSession(null);
+    }
+  }
+
+  function handlePin(e: React.MouseEvent, sessionId: string) {
+    e.stopPropagation();
+    togglePin(sessionId);
+    setSessions(getSessions());
+  }
+
+  async function handleShare(e: React.MouseEvent, sessionId: string) {
+    e.stopPropagation();
+    const md = exportConversationAsMarkdown(sessionId);
+    try {
+      await navigator.clipboard.writeText(md);
+    } catch {
+      // Fallback
+      const textarea = document.createElement("textarea");
+      textarea.value = md;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
     }
   }
 
@@ -108,24 +134,40 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
         filteredSessions.map((session, i) => (
           <button
             key={session.id}
-            className={`session-btn ${currentSessionId === session.id ? "active" : ""}`}
+            className={`session-btn ${currentSessionId === session.id ? "active" : ""} ${session.pinned ? "pinned" : ""}`}
             onClick={() => onSelectSession(session.id)}
             style={{ animationDelay: `${i * 40}ms` }}
           >
             <span className="session-icon">
-              <MessageSquare size={14} />
+              {session.pinned ? <Pin size={14} /> : <MessageSquare size={14} />}
             </span>
             <span className="session-title">{session.title}</span>
             {session.tag && session.tag !== "general" && (
               <span className="session-tag">{session.tag}</span>
             )}
-            <button
-              className="delete-btn"
-              onClick={(e) => handleDelete(e, session.id)}
-              title="Delete"
-            >
-              <Trash2 size={14} />
-            </button>
+            <div className="session-actions">
+              <button
+                className={`action-btn pin-btn ${session.pinned ? "is-pinned" : ""}`}
+                onClick={(e) => handlePin(e, session.id)}
+                title={session.pinned ? "Unpin" : "Pin"}
+              >
+                <Pin size={12} />
+              </button>
+              <button
+                className="action-btn share-btn"
+                onClick={(e) => handleShare(e, session.id)}
+                title="Copy as Markdown"
+              >
+                <Share2 size={12} />
+              </button>
+              <button
+                className="action-btn delete-btn"
+                onClick={(e) => handleDelete(e, session.id)}
+                title="Delete"
+              >
+                <Trash2 size={12} />
+              </button>
+            </div>
           </button>
         ))
       )}
@@ -283,7 +325,24 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
           overflow: hidden;
           text-overflow: ellipsis;
         }
-        .delete-btn {
+        .session-btn.pinned {
+          border-left: 2px solid var(--accent);
+          padding-left: 8px;
+        }
+        .session-btn.pinned .session-icon {
+          color: var(--accent);
+        }
+        .session-actions {
+          display: flex;
+          gap: 1px;
+          opacity: 0;
+          transition: opacity 0.15s;
+          flex-shrink: 0;
+        }
+        .session-btn:hover .session-actions {
+          opacity: 1;
+        }
+        .action-btn {
           background: none;
           border: none;
           color: var(--text-secondary);
@@ -292,11 +351,16 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
           border-radius: 4px;
           display: flex;
           align-items: center;
-          opacity: 0;
-          transition: opacity 0.15s, color 0.15s, background 0.15s;
+          transition: color 0.15s, background 0.15s;
         }
-        .session-btn:hover .delete-btn {
-          opacity: 1;
+        .pin-btn:hover,
+        .pin-btn.is-pinned {
+          color: var(--accent);
+          background: var(--accent-dim);
+        }
+        .share-btn:hover {
+          color: #818cf8;
+          background: rgba(99, 102, 241, 0.1);
         }
         .delete-btn:hover {
           color: var(--error);

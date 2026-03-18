@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ChatWindow } from "@/components/ChatWindow";
 import { FilterSidebar } from "@/components/FilterSidebar";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer } from "@/lib/api";
-import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X, Settings } from "lucide-react";
+import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X, Settings, BarChart3 } from "lucide-react";
 import { FabricMindLogo } from "@/components/FabricMindLogo";
 import { SettingsPanel } from "@/components/SettingsPanel";
+import { AnalyticsPanel } from "@/components/AnalyticsPanel";
 import { useLanguage } from "@/lib/i18n";
 
 type ServerStatus = "waking" | "ready" | "error";
@@ -20,6 +21,7 @@ export default function Home() {
   const [serverStatus, setServerStatus] = useState<ServerStatus>("waking");
   const [showBetaBanner, setShowBetaBanner] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  const [showAnalytics, setShowAnalytics] = useState(false);
   const { t } = useLanguage();
 
   // Warm up the API on first load
@@ -37,6 +39,51 @@ export default function Home() {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+  }, []);
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    function handleKeyboard(e: KeyboardEvent) {
+      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+
+      // Ctrl+K → New Chat
+      if (isCtrlOrCmd && e.key === "k") {
+        e.preventDefault();
+        setCurrentSessionId(null);
+        setShowSettings(false);
+        setShowAnalytics(false);
+      }
+
+      // Ctrl+/ → Focus input
+      if (isCtrlOrCmd && e.key === "/") {
+        e.preventDefault();
+        const textarea = document.querySelector<HTMLTextAreaElement>(".input-wrapper textarea");
+        textarea?.focus();
+      }
+
+      // Ctrl+, → Toggle Settings
+      if (isCtrlOrCmd && e.key === ",") {
+        e.preventDefault();
+        setShowSettings((prev) => !prev);
+        setShowAnalytics(false);
+      }
+
+      // Ctrl+Shift+A → Toggle Analytics
+      if (isCtrlOrCmd && e.shiftKey && (e.key === "A" || e.key === "a")) {
+        e.preventDefault();
+        setShowAnalytics((prev) => !prev);
+        setShowSettings(false);
+      }
+
+      // Escape → Close modals
+      if (e.key === "Escape") {
+        setShowSettings(false);
+        setShowAnalytics(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyboard);
+    return () => window.removeEventListener("keydown", handleKeyboard);
   }, []);
 
   return (
@@ -98,13 +145,22 @@ export default function Home() {
                 </span>
                 FabricMind
               </h1>
-              <button
-                className="settings-btn"
-                onClick={() => setShowSettings(true)}
-                title="Settings"
-              >
-                <Settings size={16} />
-              </button>
+              <div className="header-actions">
+                <button
+                  className="header-icon-btn"
+                  onClick={() => setShowAnalytics(true)}
+                  title="Analytics (Ctrl+Shift+A)"
+                >
+                  <BarChart3 size={15} />
+                </button>
+                <button
+                  className="header-icon-btn settings-icon"
+                  onClick={() => setShowSettings(true)}
+                  title="Settings (Ctrl+,)"
+                >
+                  <Settings size={15} />
+                </button>
+              </div>
             </div>
             <button
               className="new-chat-btn"
@@ -145,8 +201,9 @@ export default function Home() {
         </main>
       </div>
 
-      {/* Settings panel */}
+      {/* Modals */}
       <SettingsPanel open={showSettings} onClose={() => setShowSettings(false)} />
+      <AnalyticsPanel open={showAnalytics} onClose={() => setShowAnalytics(false)} />
 
       <style jsx>{`
         .app-layout {
@@ -326,23 +383,30 @@ export default function Home() {
           animation: pulseGlow 3s ease-in-out infinite;
         }
 
-        .settings-btn {
-          width: 32px;
-          height: 32px;
+        .header-actions {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .header-icon-btn {
+          width: 30px;
+          height: 30px;
           border-radius: 8px;
-          border: 1px solid var(--border);
+          border: 1px solid transparent;
           background: transparent;
           color: var(--text-secondary);
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: all 0.2s;
+          transition: all 0.25s var(--ease-out-expo);
         }
-        .settings-btn:hover {
-          border-color: var(--accent);
+        .header-icon-btn:hover {
+          border-color: var(--border);
           color: var(--accent);
           background: var(--accent-dim);
+        }
+        .header-icon-btn.settings-icon:hover {
           transform: rotate(45deg);
         }
 

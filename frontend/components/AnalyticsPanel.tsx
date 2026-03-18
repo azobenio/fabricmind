@@ -1,0 +1,334 @@
+"use client";
+
+import { useMemo } from "react";
+import { X, MessageSquare, FolderOpen, Flame, Tag, BarChart3 } from "lucide-react";
+import { getAnalytics } from "@/lib/storage";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function AnalyticsPanel({ open, onClose }: Props) {
+  const data = useMemo(() => {
+    if (!open) return null;
+    return getAnalytics();
+  }, [open]);
+
+  if (!open || !data) return null;
+
+  const maxDayCount = Math.max(...data.questionsPerDay.map((d) => d.count), 1);
+
+  return (
+    <>
+      <div className="analytics-overlay" onClick={onClose} />
+      <div className="analytics-panel">
+        <div className="analytics-header">
+          <div className="header-left">
+            <BarChart3 size={18} />
+            <h2>Analytics</h2>
+          </div>
+          <button className="close-btn" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="analytics-body">
+          {/* ── Stat cards ── */}
+          <div className="stat-grid">
+            <div className="stat-card">
+              <div className="stat-icon questions">
+                <MessageSquare size={18} />
+              </div>
+              <div className="stat-value">{data.totalQuestions}</div>
+              <div className="stat-label">Questions</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-icon sessions">
+                <FolderOpen size={18} />
+              </div>
+              <div className="stat-value">{data.totalSessions}</div>
+              <div className="stat-label">Conversations</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-icon streak">
+                <Flame size={18} />
+              </div>
+              <div className="stat-value">{data.streak}</div>
+              <div className="stat-label">{data.streak === 1 ? "Day streak" : "Days streak"}</div>
+            </div>
+          </div>
+
+          {/* ── Activity chart (last 14 days) ── */}
+          <section className="chart-section">
+            <h3 className="section-label">Activity — Last 14 days</h3>
+            <div className="chart">
+              {data.questionsPerDay.map((day) => (
+                <div key={day.date} className="chart-bar-wrapper" title={`${day.date}: ${day.count} questions`}>
+                  <div
+                    className="chart-bar"
+                    style={{
+                      height: `${Math.max((day.count / maxDayCount) * 100, day.count > 0 ? 8 : 2)}%`,
+                    }}
+                    data-active={day.count > 0}
+                  />
+                  <span className="chart-label">
+                    {new Date(day.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "narrow" })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* ── Top topics ── */}
+          {data.topTags.length > 0 && (
+            <section className="topics-section">
+              <h3 className="section-label">Top Topics</h3>
+              <div className="topics-list">
+                {data.topTags.map((t) => (
+                  <div key={t.tag} className="topic-row">
+                    <Tag size={12} />
+                    <span className="topic-name">{t.tag}</span>
+                    <div className="topic-bar-track">
+                      <div
+                        className="topic-bar-fill"
+                        style={{ width: `${(t.count / data.topTags[0].count) * 100}%` }}
+                      />
+                    </div>
+                    <span className="topic-count">{t.count}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+
+      <style jsx>{`
+        .analytics-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.5);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          z-index: 100;
+          animation: analyticsFadeIn 0.2s ease both;
+        }
+        @keyframes analyticsFadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        .analytics-panel {
+          position: fixed;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: 540px;
+          max-width: 92vw;
+          max-height: 85vh;
+          background: var(--bg-primary);
+          border: 1px solid var(--border);
+          border-radius: 20px;
+          z-index: 101;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          animation: analyticsSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+          box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+        }
+        @keyframes analyticsSlideIn {
+          from { opacity: 0; transform: translate(-50%, -46%); }
+          to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+        .analytics-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 20px 24px;
+          border-bottom: 1px solid var(--border);
+        }
+        .header-left {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: var(--accent);
+        }
+        .analytics-header h2 {
+          font-size: 1.15rem;
+          font-weight: 700;
+          margin: 0;
+          color: var(--text-primary);
+        }
+        .close-btn {
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          background: transparent;
+          color: var(--text-secondary);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s;
+        }
+        .close-btn:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+          background: var(--accent-dim);
+        }
+        .analytics-body {
+          flex: 1;
+          overflow-y: auto;
+          padding: 20px 24px 24px;
+        }
+
+        /* ── Stat cards ── */
+        .stat-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 12px;
+          margin-bottom: 24px;
+        }
+        .stat-card {
+          background: var(--bg-secondary);
+          border: 1px solid var(--border);
+          border-radius: 14px;
+          padding: 16px;
+          text-align: center;
+          transition: border-color 0.2s, transform 0.2s;
+        }
+        .stat-card:hover {
+          border-color: var(--accent);
+          transform: translateY(-2px);
+        }
+        .stat-icon {
+          width: 40px;
+          height: 40px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0 auto 10px;
+        }
+        .stat-icon.questions {
+          background: rgba(0, 190, 140, 0.15);
+          color: var(--accent);
+        }
+        .stat-icon.sessions {
+          background: rgba(99, 102, 241, 0.15);
+          color: #818cf8;
+        }
+        .stat-icon.streak {
+          background: rgba(245, 158, 11, 0.15);
+          color: #f59e0b;
+        }
+        .stat-value {
+          font-size: 1.8rem;
+          font-weight: 800;
+          color: var(--text-primary);
+          line-height: 1;
+          margin-bottom: 4px;
+        }
+        .stat-label {
+          font-size: 0.72rem;
+          color: var(--text-secondary);
+          font-weight: 500;
+        }
+
+        /* ── Chart ── */
+        .chart-section {
+          margin-bottom: 24px;
+        }
+        .section-label {
+          font-size: 0.7rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.8px;
+          color: var(--text-secondary);
+          margin-bottom: 12px;
+        }
+        .chart {
+          display: flex;
+          align-items: flex-end;
+          gap: 4px;
+          height: 100px;
+          padding: 8px 0;
+        }
+        .chart-bar-wrapper {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          height: 100%;
+          justify-content: flex-end;
+          gap: 4px;
+        }
+        .chart-bar {
+          width: 100%;
+          max-width: 28px;
+          border-radius: 4px 4px 2px 2px;
+          background: var(--bg-tertiary);
+          transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+                      background 0.3s;
+          min-height: 2px;
+        }
+        .chart-bar[data-active="true"] {
+          background: var(--accent);
+          box-shadow: 0 0 8px rgba(0, 190, 140, 0.3);
+        }
+        .chart-bar-wrapper:hover .chart-bar[data-active="true"] {
+          background: var(--accent-hover);
+        }
+        .chart-label {
+          font-size: 0.58rem;
+          color: var(--text-secondary);
+          opacity: 0.6;
+        }
+
+        /* ── Topics ── */
+        .topics-section {
+          margin-bottom: 8px;
+        }
+        .topics-list {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .topic-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: var(--text-secondary);
+        }
+        .topic-name {
+          font-size: 0.82rem;
+          color: var(--text-primary);
+          text-transform: capitalize;
+          min-width: 80px;
+          font-weight: 500;
+        }
+        .topic-bar-track {
+          flex: 1;
+          height: 6px;
+          background: var(--bg-tertiary);
+          border-radius: 3px;
+          overflow: hidden;
+        }
+        .topic-bar-fill {
+          height: 100%;
+          background: var(--accent);
+          border-radius: 3px;
+          transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .topic-count {
+          font-size: 0.75rem;
+          color: var(--text-secondary);
+          font-weight: 600;
+          min-width: 20px;
+          text-align: right;
+        }
+      `}</style>
+    </>
+  );
+}
