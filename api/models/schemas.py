@@ -38,3 +38,22 @@ class FeedbackRequest(BaseModel):
 class CategoryResponse(BaseModel):
     category: str
     doc_count: int
+
+
+# ---------- Analytics ----------
+
+class AnalyticsEvent(BaseModel):
+    event: str = Field(..., min_length=1, max_length=50)
+    category: Optional[str] = None
+    language: Optional[str] = None
+    metadata: Optional[dict] = None
+
+
+class GlobalAnalyticsResponse(BaseModel):
+    total_questions: int = 0
+    total_users: int = 0
+    total_feedback_up: int = 0
+    total_feedback_down: int = 0
+    questions_per_day: list[dict] = []
+    top_categories: list[dict] = []
+    top_languages: list[dict] = []

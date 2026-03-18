@@ -1,23 +1,52 @@
 "use client";
 
-import { useMemo } from "react";
-import { X, MessageSquare, FolderOpen, Flame, Tag, BarChart3 } from "lucide-react";
+import { useMemo, useState, useEffect } from "react";
+import { X, MessageSquare, FolderOpen, Flame, Tag, BarChart3, Globe, Users, ThumbsUp, ThumbsDown } from "lucide-react";
 import { getAnalytics } from "@/lib/storage";
+import { getGlobalAnalytics, GlobalAnalytics } from "@/lib/api";
 
 interface Props {
   open: boolean;
   onClose: () => void;
 }
 
+type Tab = "personal" | "global";
+
 export function AnalyticsPanel({ open, onClose }: Props) {
+  const [tab, setTab] = useState<Tab>("personal");
+  const [globalData, setGlobalData] = useState<GlobalAnalytics | null>(null);
+  const [globalLoading, setGlobalLoading] = useState(false);
+
   const data = useMemo(() => {
     if (!open) return null;
     return getAnalytics();
   }, [open]);
 
+  // Fetch global analytics when tab switches
+  useEffect(() => {
+    if (open && tab === "global" && !globalData) {
+      setGlobalLoading(true);
+      getGlobalAnalytics().then((d) => {
+        setGlobalData(d);
+        setGlobalLoading(false);
+      });
+    }
+  }, [open, tab, globalData]);
+
+  // Reset global data when panel closes
+  useEffect(() => {
+    if (!open) {
+      setGlobalData(null);
+      setTab("personal");
+    }
+  }, [open]);
+
   if (!open || !data) return null;
 
   const maxDayCount = Math.max(...data.questionsPerDay.map((d) => d.count), 1);
+  const globalMaxDay = globalData
+    ? Math.max(...globalData.questions_per_day.map((d) => d.count), 1)
+    : 1;
 
   return (
     <>
@@ -28,78 +57,202 @@ export function AnalyticsPanel({ open, onClose }: Props) {
             <BarChart3 size={18} />
             <h2>Analytics</h2>
           </div>
+          <div className="tab-switcher">
+            <button className={`tab-btn ${tab === "personal" ? "active" : ""}`} onClick={() => setTab("personal")}>
+              My Stats
+            </button>
+            <button className={`tab-btn ${tab === "global" ? "active" : ""}`} onClick={() => setTab("global")}>
+              <Globe size={12} /> Global
+            </button>
+          </div>
           <button className="close-btn" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
         <div className="analytics-body">
-          {/* ── Stat cards ── */}
-          <div className="stat-grid">
-            <div className="stat-card">
-              <div className="stat-icon questions">
-                <MessageSquare size={18} />
-              </div>
-              <div className="stat-value">{data.totalQuestions}</div>
-              <div className="stat-label">Questions</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-icon sessions">
-                <FolderOpen size={18} />
-              </div>
-              <div className="stat-value">{data.totalSessions}</div>
-              <div className="stat-label">Conversations</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-icon streak">
-                <Flame size={18} />
-              </div>
-              <div className="stat-value">{data.streak}</div>
-              <div className="stat-label">{data.streak === 1 ? "Day streak" : "Days streak"}</div>
-            </div>
-          </div>
-
-          {/* ── Activity chart (last 14 days) ── */}
-          <section className="chart-section">
-            <h3 className="section-label">Activity — Last 14 days</h3>
-            <div className="chart">
-              {data.questionsPerDay.map((day) => (
-                <div key={day.date} className="chart-bar-wrapper" title={`${day.date}: ${day.count} questions`}>
-                  <div
-                    className="chart-bar"
-                    style={{
-                      height: `${Math.max((day.count / maxDayCount) * 100, day.count > 0 ? 8 : 2)}%`,
-                    }}
-                    data-active={day.count > 0}
-                  />
-                  <span className="chart-label">
-                    {new Date(day.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "narrow" })}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* ── Top topics ── */}
-          {data.topTags.length > 0 && (
-            <section className="topics-section">
-              <h3 className="section-label">Top Topics</h3>
-              <div className="topics-list">
-                {data.topTags.map((t) => (
-                  <div key={t.tag} className="topic-row">
-                    <Tag size={12} />
-                    <span className="topic-name">{t.tag}</span>
-                    <div className="topic-bar-track">
-                      <div
-                        className="topic-bar-fill"
-                        style={{ width: `${(t.count / data.topTags[0].count) * 100}%` }}
-                      />
-                    </div>
-                    <span className="topic-count">{t.count}</span>
+          {tab === "personal" ? (
+            <>
+              {/* ── Personal stat cards ── */}
+              <div className="stat-grid">
+                <div className="stat-card">
+                  <div className="stat-icon questions">
+                    <MessageSquare size={18} />
                   </div>
-                ))}
+                  <div className="stat-value">{data.totalQuestions}</div>
+                  <div className="stat-label">Questions</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-icon sessions">
+                    <FolderOpen size={18} />
+                  </div>
+                  <div className="stat-value">{data.totalSessions}</div>
+                  <div className="stat-label">Conversations</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-icon streak">
+                    <Flame size={18} />
+                  </div>
+                  <div className="stat-value">{data.streak}</div>
+                  <div className="stat-label">{data.streak === 1 ? "Day streak" : "Days streak"}</div>
+                </div>
               </div>
-            </section>
+
+              {/* ── Activity chart ── */}
+              <section className="chart-section">
+                <h3 className="section-label">Activity — Last 14 days</h3>
+                <div className="chart">
+                  {data.questionsPerDay.map((day) => (
+                    <div key={day.date} className="chart-bar-wrapper" title={`${day.date}: ${day.count} questions`}>
+                      <div
+                        className="chart-bar"
+                        style={{
+                          height: `${Math.max((day.count / maxDayCount) * 100, day.count > 0 ? 8 : 2)}%`,
+                        }}
+                        data-active={day.count > 0}
+                      />
+                      <span className="chart-label">
+                        {new Date(day.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "narrow" })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* ── Top topics ── */}
+              {data.topTags.length > 0 && (
+                <section className="topics-section">
+                  <h3 className="section-label">Top Topics</h3>
+                  <div className="topics-list">
+                    {data.topTags.map((t) => (
+                      <div key={t.tag} className="topic-row">
+                        <Tag size={12} />
+                        <span className="topic-name">{t.tag}</span>
+                        <div className="topic-bar-track">
+                          <div
+                            className="topic-bar-fill"
+                            style={{ width: `${(t.count / data.topTags[0].count) * 100}%` }}
+                          />
+                        </div>
+                        <span className="topic-count">{t.count}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          ) : (
+            <>
+              {/* ── Global analytics ── */}
+              {globalLoading ? (
+                <div className="global-loading">
+                  <span className="loading-spinner" />
+                  <p>Loading global analytics...</p>
+                </div>
+              ) : globalData ? (
+                <>
+                  <div className="stat-grid four">
+                    <div className="stat-card">
+                      <div className="stat-icon questions">
+                        <MessageSquare size={18} />
+                      </div>
+                      <div className="stat-value">{globalData.total_questions}</div>
+                      <div className="stat-label">Total Questions</div>
+                    </div>
+                    <div className="stat-card">
+                      <div className="stat-icon sessions">
+                        <Users size={18} />
+                      </div>
+                      <div className="stat-value">{globalData.total_users}</div>
+                      <div className="stat-label">Unique Users</div>
+                    </div>
+                    <div className="stat-card">
+                      <div className="stat-icon feedback-up">
+                        <ThumbsUp size={18} />
+                      </div>
+                      <div className="stat-value">{globalData.total_feedback_up}</div>
+                      <div className="stat-label">Helpful</div>
+                    </div>
+                    <div className="stat-card">
+                      <div className="stat-icon feedback-down">
+                        <ThumbsDown size={18} />
+                      </div>
+                      <div className="stat-value">{globalData.total_feedback_down}</div>
+                      <div className="stat-label">Not Helpful</div>
+                    </div>
+                  </div>
+
+                  {/* ── Global activity chart ── */}
+                  <section className="chart-section">
+                    <h3 className="section-label">Global Activity — Last 14 days</h3>
+                    <div className="chart">
+                      {globalData.questions_per_day.map((day) => (
+                        <div key={day.date} className="chart-bar-wrapper" title={`${day.date}: ${day.count}`}>
+                          <div
+                            className="chart-bar"
+                            style={{
+                              height: `${Math.max((day.count / globalMaxDay) * 100, day.count > 0 ? 8 : 2)}%`,
+                            }}
+                            data-active={day.count > 0}
+                          />
+                          <span className="chart-label">
+                            {new Date(day.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "narrow" })}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  {/* ── Top categories ── */}
+                  {globalData.top_categories.length > 0 && (
+                    <section className="topics-section">
+                      <h3 className="section-label">Popular Categories</h3>
+                      <div className="topics-list">
+                        {globalData.top_categories.map((c) => (
+                          <div key={c.category} className="topic-row">
+                            <Tag size={12} />
+                            <span className="topic-name">{c.category}</span>
+                            <div className="topic-bar-track">
+                              <div
+                                className="topic-bar-fill"
+                                style={{ width: `${(c.count / globalData.top_categories[0].count) * 100}%` }}
+                              />
+                            </div>
+                            <span className="topic-count">{c.count}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* ── Languages ── */}
+                  {globalData.top_languages.length > 0 && (
+                    <section className="topics-section">
+                      <h3 className="section-label">Languages</h3>
+                      <div className="topics-list">
+                        {globalData.top_languages.map((l) => (
+                          <div key={l.language} className="topic-row">
+                            <Globe size={12} />
+                            <span className="topic-name">{l.language.toUpperCase()}</span>
+                            <div className="topic-bar-track">
+                              <div
+                                className="topic-bar-fill lang"
+                                style={{ width: `${(l.count / globalData.top_languages[0].count) * 100}%` }}
+                              />
+                            </div>
+                            <span className="topic-count">{l.count}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </>
+              ) : (
+                <div className="global-loading">
+                  <p>Global analytics unavailable — run the SQL migration first.</p>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -176,6 +329,35 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           border-color: var(--accent);
           color: var(--accent);
           background: var(--accent-dim);
+        }
+        .tab-switcher {
+          display: flex;
+          gap: 2px;
+          background: var(--bg-tertiary);
+          border-radius: 8px;
+          padding: 2px;
+        }
+        .tab-btn {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 5px 14px;
+          border: none;
+          border-radius: 6px;
+          background: transparent;
+          color: var(--text-secondary);
+          font-size: 0.75rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .tab-btn.active {
+          background: var(--accent);
+          color: white;
+          box-shadow: 0 1px 4px rgba(0, 190, 140, 0.3);
+        }
+        .tab-btn:not(.active):hover {
+          color: var(--text-primary);
         }
         .analytics-body {
           flex: 1;
@@ -327,6 +509,50 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           font-weight: 600;
           min-width: 20px;
           text-align: right;
+        }
+        .topic-bar-fill.lang {
+          background: #818cf8;
+        }
+
+        /* ── 4-column grid for global ── */
+        .stat-grid.four {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .stat-icon.feedback-up {
+          background: rgba(34, 197, 94, 0.15);
+          color: #22c55e;
+        }
+        .stat-icon.feedback-down {
+          background: rgba(239, 68, 68, 0.15);
+          color: #ef4444;
+        }
+
+        /* ── Loading ── */
+        .global-loading {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          padding: 40px 20px;
+          color: var(--text-secondary);
+          font-size: 0.85rem;
+        }
+        .loading-spinner {
+          width: 24px;
+          height: 24px;
+          border: 2px solid var(--border);
+          border-top-color: var(--accent);
+          border-radius: 50%;
+          animation: spinAnim 0.8s linear infinite;
+        }
+        @keyframes spinAnim {
+          to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 500px) {
+          .stat-grid.four {
+            grid-template-columns: repeat(2, 1fr);
+          }
         }
       `}</style>
     </>

@@ -1,0 +1,149 @@
+"""FabricMind — Anonymous analytics tracking for global usage insights."""
+
+import os
+from datetime import datetime, timedelta
+
+from fastapi import APIRouter, HTTPException, Request
+from supabase import create_client, Client
+
+from api.models.schemas import AnalyticsEvent, GlobalAnalyticsResponse
+
+router = APIRouter()
+
+supabase: Client = create_client(
+    os.environ.get("SUPABASE_URL", ""),
+    os.environ.get("SUPABASE_SERVICE_KEY", ""),
+)
+
+
+@router.post("/analytics/track")
+async def track_event(event: AnalyticsEvent, request: Request):
+    """
+    Track an anonymous usage event.
+    No PII is stored — only event type, category, language, and a hashed fingerprint.
+    """
+    try:
+        # Create a simple anonymous fingerprint from user-agent + date
+        # This allows counting unique users per day without storing any PII
+        ua = request.headers.get("user-agent", "unknown")
+        today = datetime.utcnow().strftime("%Y-%m-%d")
+        fingerprint = f"{hash(ua + today) % 10**8:08d}"
+
+        supabase.table("analytics_events").insert({
+            "event": event.event,
+            "category": event.category,
+            "language": event.language,
+            "metadata": event.metadata or {},
+            "fingerprint": fingerprint,
+        }).execute()
+
+        return {"status": "ok"}
+    except Exception as e:
+        # Analytics is non-critical — don't crash the app
+        print(f"[analytics] tracking error: {e}")
+        return {"status": "skipped", "reason": "table may not exist yet"}
+
+
+@router.get("/analytics/global", response_model=GlobalAnalyticsResponse)
+async def get_global_analytics():
+    """
+    Return aggregated global analytics.
+    Accessible by admin — no auth for now (beta).
+    """
+    try:
+        # Total questions (event = "question")
+        q_result = supabase.table("analytics_events") \
+            .select("id", count="exact") \
+            .eq("event", "question") \
+            .execute()
+        total_questions = q_result.count or 0
+
+        # Unique users (distinct fingerprints)
+        users_result = supabase.table("analytics_events") \
+            .select("fingerprint") \
+            .execute()
+        unique_fingerprints = set()
+        if users_result.data:
+            for row in users_result.data:
+                unique_fingerprints.add(row.get("fingerprint", ""))
+        total_users = len(unique_fingerprints)
+
+        # Feedback counts
+        fb_up = supabase.table("chat_feedback") \
+            .select("id", count="exact") \
+            .eq("feedback", "up") \
+            .execute()
+        fb_down = supabase.table("chat_feedback") \
+            .select("id", count="exact") \
+            .eq("feedback", "down") \
+            .execute()
+
+        # Questions per day (last 14 days)
+        fourteen_days_ago = (datetime.utcnow() - timedelta(days=14)).isoformat()
+        daily_result = supabase.table("analytics_events") \
+            .select("created_at") \
+            .eq("event", "question") \
+            .gte("created_at", fourteen_days_ago) \
+            .execute()
+
+        day_counts: dict[str, int] = {}
+        if daily_result.data:
+            for row in daily_result.data:
+                day = row["created_at"][:10]
+                day_counts[day] = day_counts.get(day, 0) + 1
+
+        questions_per_day = []
+        for i in range(13, -1, -1):
+            d = (datetime.utcnow() - timedelta(days=i)).strftime("%Y-%m-%d")
+            questions_per_day.append({"date": d, "count": day_counts.get(d, 0)})
+
+        # Top categories
+        cat_result = supabase.table("analytics_events") \
+            .select("category") \
+            .eq("event", "question") \
+            .not_.is_("category", "null") \
+            .execute()
+
+        cat_counts: dict[str, int] = {}
+        if cat_result.data:
+            for row in cat_result.data:
+                cat = row.get("category", "general") or "general"
+                cat_counts[cat] = cat_counts.get(cat, 0) + 1
+
+        top_categories = sorted(
+            [{"category": k, "count": v} for k, v in cat_counts.items()],
+            key=lambda x: x["count"],
+            reverse=True,
+        )[:8]
+
+        # Top languages
+        lang_result = supabase.table("analytics_events") \
+            .select("language") \
+            .eq("event", "question") \
+            .not_.is_("language", "null") \
+            .execute()
+
+        lang_counts: dict[str, int] = {}
+        if lang_result.data:
+            for row in lang_result.data:
+                lang = row.get("language", "en") or "en"
+                lang_counts[lang] = lang_counts.get(lang, 0) + 1
+
+        top_languages = sorted(
+            [{"language": k, "count": v} for k, v in lang_counts.items()],
+            key=lambda x: x["count"],
+            reverse=True,
+        )
+
+        return GlobalAnalyticsResponse(
+            total_questions=total_questions,
+            total_users=total_users,
+            total_feedback_up=fb_up.count or 0,
+            total_feedback_down=fb_down.count or 0,
+            questions_per_day=questions_per_day,
+            top_categories=top_categories,
+            top_languages=top_languages,
+        )
+    except Exception as e:
+        print(f"[analytics] global error: {e}")
+        return GlobalAnalyticsResponse()

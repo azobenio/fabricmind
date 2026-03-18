@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { sendMessage, submitFeedback, Source } from "@/lib/api";
+import { sendMessage, submitFeedback, trackEvent, Source } from "@/lib/api";
 import {
   getMessages,
   saveMessages,
@@ -130,6 +130,9 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     if (isNewSession) {
       autoTagSession(activeSessionId, message);
     }
+
+    // Track question event (anonymous)
+    trackEvent("question", { category, language });
 
     // Add user message
     const userMsg: ChatMessage = {

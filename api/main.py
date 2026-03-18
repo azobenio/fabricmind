@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.routes.chat import router as chat_router
 from api.routes.filters import router as filters_router
 from api.routes.feedback import router as feedback_router
+from api.routes.analytics import router as analytics_router
 
 app = FastAPI(
     title="FabricMind API",
@@ -37,6 +38,7 @@ app.add_middleware(
 app.include_router(chat_router, tags=["chat"])
 app.include_router(filters_router, tags=["filters"])
 app.include_router(feedback_router, tags=["feedback"])
+app.include_router(analytics_router, tags=["analytics"])
 
 
 @app.get("/health")

@@ -90,3 +90,53 @@ export async function getCategories(): Promise<Category[]> {
     return [];
   }
 }
+
+// ---------- Anonymous analytics tracking ----------
+
+/**
+ * Send an anonymous usage event to the backend.
+ * Fire-and-forget — never blocks the UI or throws errors.
+ * No PII is sent — only event type, category, and language.
+ */
+export function trackEvent(
+  event: string,
+  options?: { category?: string | null; language?: string; metadata?: Record<string, unknown> }
+): void {
+  try {
+    fetch(`${API_URL}/analytics/track`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event,
+        category: options?.category || null,
+        language: options?.language || "en",
+        metadata: options?.metadata || {},
+      }),
+    }).catch(() => {}); // Silent fail
+  } catch {
+    // Analytics is non-critical
+  }
+}
+
+export interface GlobalAnalytics {
+  total_questions: number;
+  total_users: number;
+  total_feedback_up: number;
+  total_feedback_down: number;
+  questions_per_day: { date: string; count: number }[];
+  top_categories: { category: string; count: number }[];
+  top_languages: { language: string; count: number }[];
+}
+
+/**
+ * Fetch global analytics from the backend (admin use).
+ */
+export async function getGlobalAnalytics(): Promise<GlobalAnalytics | null> {
+  try {
+    const resp = await fetch(`${API_URL}/analytics/global`);
+    if (!resp.ok) return null;
+    return resp.json();
+  } catch {
+    return null;
+  }
+}
