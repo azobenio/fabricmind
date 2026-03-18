@@ -155,7 +155,11 @@ export function SettingsPanel({ open, onClose }: Props) {
           backdrop-filter: blur(4px);
           -webkit-backdrop-filter: blur(4px);
           z-index: 100;
-          animation: fadeIn 0.2s ease both;
+          animation: settingsFadeIn 0.2s ease both;
+        }
+        @keyframes settingsFadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
         }
         .settings-panel {
           position: fixed;
@@ -172,8 +176,18 @@ export function SettingsPanel({ open, onClose }: Props) {
           display: flex;
           flex-direction: column;
           overflow: hidden;
-          animation: slideInUp 0.35s var(--ease-out-expo) both;
+          animation: settingsSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
           box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+        }
+        @keyframes settingsSlideIn {
+          from {
+            opacity: 0;
+            transform: translate(-50%, -46%);
+          }
+          to {
+            opacity: 1;
+            transform: translate(-50%, -50%);
+          }
         }
         .settings-header {
           display: flex;

@@ -8,8 +8,6 @@ import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer } from "@/lib/api";
 import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X, Settings } from "lucide-react";
 import { FabricMindLogo } from "@/components/FabricMindLogo";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { LanguageToggle } from "@/components/LanguageToggle";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { useLanguage } from "@/lib/i18n";
 
@@ -100,17 +98,13 @@ export default function Home() {
                 </span>
                 FabricMind
               </h1>
-              <div className="header-actions">
-                <LanguageToggle />
-                <ThemeToggle />
-                <button
-                  className="settings-btn"
-                  onClick={() => setShowSettings(true)}
-                  title="Settings"
-                >
-                  <Settings size={16} />
-                </button>
-              </div>
+              <button
+                className="settings-btn"
+                onClick={() => setShowSettings(true)}
+                title="Settings"
+              >
+                <Settings size={16} />
+              </button>
             </div>
             <button
               className="new-chat-btn"
@@ -314,12 +308,6 @@ export default function Home() {
           align-items: center;
           justify-content: space-between;
           margin-bottom: 16px;
-        }
-
-        .header-actions {
-          display: flex;
-          align-items: center;
-          gap: 6px;
         }
 
         .logo {
