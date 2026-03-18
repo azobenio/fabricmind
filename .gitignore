@@ -48,3 +48,11 @@ docker-compose.override.yml
 *.png.tmp
 *.bak
 .claude/
+
+# ─── Logo utility scripts & temp assets ───────────
+create_logo.py
+create_logo_v2.py
+create_logo_animated.py
+FabricMind_Logo_LastFrame.png
+FabricMind_Logo_MidFrame.png
+FabricMind_Logo_Philosophy.md
