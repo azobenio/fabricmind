@@ -276,7 +276,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           <div className="welcome">
             <div className="welcome-glow" />
             <div className="welcome-icon">
-              <FabricMindLogo size={72} />
+              <FabricMindLogo size={180} />
             </div>
             <h2>{t("welcome.title")}</h2>
             <p className="welcome-sub">
@@ -411,10 +411,10 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           top: 50%;
           left: 50%;
           transform: translate(-50%, -60%);
-          width: 300px;
-          height: 300px;
-          background: radial-gradient(circle, var(--accent-dim) 0%, transparent 70%);
-          opacity: 0.6;
+          width: 400px;
+          height: 400px;
+          background: radial-gradient(circle, rgba(0,190,140,0.08) 0%, rgba(0,190,140,0.03) 40%, transparent 70%);
+          opacity: 1;
           pointer-events: none;
           animation: fadeIn 1.2s ease both;
         }
