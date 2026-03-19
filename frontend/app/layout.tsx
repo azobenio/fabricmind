@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: "FabricMind",
   },
   icons: {
-    icon: "/favicon.svg",
+    icon: "/logo.png",
     apple: "/icons/icon-192.png",
   },
 };
