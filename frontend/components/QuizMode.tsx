@@ -57,6 +57,7 @@ export function QuizMode({ open, onClose }: Props) {
   const [showExplanation, setShowExplanation] = useState(false);
   const [stats, setStats] = useState<QuizStats | null>(null);
   const [showStats, setShowStats] = useState(false);
+  const [error, setError] = useState<string>("");
 
   const currentQuestion = questions[currentIndex];
   const score = answers.reduce<number>(
@@ -66,6 +67,7 @@ export function QuizMode({ open, onClose }: Props) {
 
   const handleStartQuiz = useCallback(async () => {
     setState("loading");
+    setError("");
 
     const topic = TOPICS.find((t) => t.key === selectedTopic);
     const topicLabel = topic?.label[language] || selectedTopic;
@@ -81,6 +83,9 @@ export function QuizMode({ open, onClose }: Props) {
       });
 
       if (result.length === 0) {
+        setError(language === "fr"
+          ? "Aucune question générée. Le serveur n'a pas trouvé de contenu pertinent. Réessayez ou changez de sujet."
+          : "No questions generated. The server couldn't find relevant content. Try again or change the topic.");
         setState("setup");
         return;
       }
@@ -89,8 +94,13 @@ export function QuizMode({ open, onClose }: Props) {
       setAnswers(new Array(result.length).fill(null));
       setCurrentIndex(0);
       setShowExplanation(false);
+      setError("");
       setState("playing");
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Unknown error";
+      setError(language === "fr"
+        ? `Erreur de génération : ${msg}. Vérifiez que le serveur est actif.`
+        : `Generation error: ${msg}. Check that the server is running.`);
       setState("setup");
     }
   }, [selectedTopic, difficulty, questionCount, language]);
@@ -273,6 +283,11 @@ export function QuizMode({ open, onClose }: Props) {
         {/* Setup */}
         {state === "setup" && !showStats && (
           <div className="quiz-setup">
+            {error && (
+              <div className="quiz-error">
+                <p>{error}</p>
+              </div>
+            )}
             <div className="setup-section">
               <label className="setup-label">
                 {language === "fr" ? "Sujet" : "Topic"}
@@ -719,6 +734,19 @@ export function QuizMode({ open, onClose }: Props) {
           color: var(--text-secondary);
           font-size: 0.85rem;
           padding: 40px 20px;
+        }
+
+        /* Error */
+        .quiz-error {
+          margin: 16px 24px 0;
+          padding: 12px 16px;
+          background: rgba(239, 68, 68, 0.1);
+          border: 1px solid rgba(239, 68, 68, 0.3);
+          border-radius: 10px;
+          color: var(--error);
+          font-size: 0.82rem;
+          line-height: 1.5;
+          animation: fadeIn 0.3s var(--ease-out-expo) both;
         }
 
         /* Setup */

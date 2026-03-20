@@ -153,13 +153,6 @@ export default function Home() {
                 <LanguageToggle />
                 <ThemeToggle />
                 <button
-                  className="header-icon-btn quiz-btn"
-                  onClick={() => setShowQuiz(true)}
-                  title={t("quiz.title")}
-                >
-                  <GraduationCap size={15} />
-                </button>
-                <button
                   className="header-icon-btn"
                   onClick={() => setShowAnalytics(true)}
                   title="Analytics (Ctrl+Shift+A)"
@@ -181,6 +174,14 @@ export default function Home() {
             >
               <Plus size={16} />
               {t("sidebar.newChat")}
+            </button>
+            <button
+              className="quiz-launch-btn"
+              onClick={() => setShowQuiz(true)}
+            >
+              <GraduationCap size={16} />
+              <span>{t("quiz.title")}</span>
+              <span className="quiz-badge">DP-600</span>
             </button>
             <InstallButton />
           </div>
@@ -423,22 +424,41 @@ export default function Home() {
         .header-icon-btn.settings-icon:hover {
           transform: rotate(45deg);
         }
-        .header-icon-btn.quiz-btn {
-          position: relative;
+        .quiz-launch-btn {
+          width: 100%;
+          padding: 10px;
+          background: var(--bg-tertiary);
+          border: 1.5px dashed var(--accent);
+          border-radius: 10px;
+          font-size: 0.85rem;
+          font-weight: 600;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          color: var(--accent);
+          margin-top: 8px;
+          transition: background 0.2s var(--ease-out-expo),
+                      transform 0.2s var(--ease-spring),
+                      border-color 0.2s;
         }
-        .header-icon-btn.quiz-btn::after {
-          content: "DP-600";
-          position: absolute;
-          top: -6px;
-          right: -8px;
-          font-size: 0.45rem;
-          font-weight: 700;
-          padding: 1px 3px;
+        .quiz-launch-btn:hover {
+          background: var(--accent-dim);
+          transform: scale(1.02);
+          border-style: solid;
+        }
+        .quiz-launch-btn:active {
+          transform: scale(0.98);
+        }
+        .quiz-badge {
+          font-size: 0.6rem;
+          font-weight: 800;
+          padding: 2px 6px;
           background: var(--accent);
           color: white;
-          border-radius: 3px;
-          letter-spacing: 0.3px;
-          line-height: 1;
+          border-radius: 4px;
+          letter-spacing: 0.5px;
         }
 
         .new-chat-btn {
