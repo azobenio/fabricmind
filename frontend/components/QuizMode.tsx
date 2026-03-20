@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { generateQuiz, QuizQuestion, trackEvent } from "@/lib/api";
+import { saveQuizScore, getQuizStats, QuizStats } from "@/lib/storage";
 import { useLanguage } from "@/lib/i18n";
 import {
   X,
@@ -54,6 +55,8 @@ export function QuizMode({ open, onClose }: Props) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [showExplanation, setShowExplanation] = useState(false);
+  const [stats, setStats] = useState<QuizStats | null>(null);
+  const [showStats, setShowStats] = useState(false);
 
   const currentQuestion = questions[currentIndex];
   const score = answers.reduce<number>(
@@ -105,11 +108,23 @@ export function QuizMode({ open, onClose }: Props) {
       setCurrentIndex(currentIndex + 1);
       setShowExplanation(false);
     } else {
+      const percent = Math.round((score / questions.length) * 100);
       trackEvent("quiz_complete", {
         category: selectedTopic,
         language,
         metadata: { score, total: questions.length, difficulty },
       });
+      // Save score to localStorage
+      const topicObj = TOPICS.find((t) => t.key === selectedTopic);
+      saveQuizScore({
+        topic: selectedTopic,
+        difficulty,
+        score,
+        total: questions.length,
+        percent,
+        passed: percent >= 70,
+      });
+      setStats(getQuizStats());
       setState("review");
     }
   };
@@ -150,13 +165,113 @@ export function QuizMode({ open, onClose }: Props) {
               </p>
             </div>
           </div>
-          <button className="quiz-close" onClick={onClose}>
-            <X size={18} />
-          </button>
+          <div className="quiz-header-right">
+            {state === "setup" && (
+              <button
+                className={`stats-toggle ${showStats ? "active" : ""}`}
+                onClick={() => { setShowStats(!showStats); setStats(getQuizStats()); }}
+              >
+                <Trophy size={14} />
+                <span>{language === "fr" ? "Progression" : "Progress"}</span>
+              </button>
+            )}
+            <button className="quiz-close" onClick={onClose}>
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
+        {/* Stats panel */}
+        {state === "setup" && showStats && stats && (
+          <div className="quiz-stats">
+            <div className="stats-overview">
+              <div className="stat-card">
+                <span className="stat-value">{stats.totalQuizzes}</span>
+                <span className="stat-label">{language === "fr" ? "Quiz joués" : "Quizzes taken"}</span>
+              </div>
+              <div className="stat-card">
+                <span className="stat-value">{stats.averagePercent}%</span>
+                <span className="stat-label">{language === "fr" ? "Moyenne" : "Average"}</span>
+              </div>
+              <div className="stat-card">
+                <span className="stat-value">{stats.bestStreak}</span>
+                <span className="stat-label">{language === "fr" ? "Meilleure série" : "Best streak"}</span>
+              </div>
+              <div className="stat-card">
+                <span className="stat-value">{stats.totalCorrect}/{stats.totalQuestions}</span>
+                <span className="stat-label">{language === "fr" ? "Bonnes réponses" : "Correct"}</span>
+              </div>
+            </div>
+
+            {/* Per-topic progress */}
+            {Object.keys(stats.byTopic).length > 0 && (
+              <div className="topic-progress">
+                <h4 className="progress-title">
+                  {language === "fr" ? "Progression par domaine" : "Progress by domain"}
+                </h4>
+                {Object.entries(stats.byTopic).map(([topic, data]) => {
+                  const topicObj = TOPICS.find((t) => t.key === topic);
+                  return (
+                    <div key={topic} className="topic-row">
+                      <span className="topic-name">
+                        {topicObj?.label[language] || topic}
+                      </span>
+                      <div className="topic-bar-bg">
+                        <div
+                          className="topic-bar-fill"
+                          style={{
+                            width: `${data.avgPercent}%`,
+                            background: data.avgPercent >= 70
+                              ? "var(--success)"
+                              : data.avgPercent >= 50
+                              ? "#f59e0b"
+                              : "var(--error)",
+                          }}
+                        />
+                      </div>
+                      <span className="topic-percent">{data.avgPercent}%</span>
+                      <span className="topic-best">
+                        {language === "fr" ? "Max" : "Best"}: {data.bestScore}%
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Recent scores */}
+            {stats.recentScores.length > 0 && (
+              <div className="recent-scores">
+                <h4 className="progress-title">
+                  {language === "fr" ? "Derniers résultats" : "Recent results"}
+                </h4>
+                {stats.recentScores.slice(0, 5).map((s) => (
+                  <div key={s.id} className={`recent-row ${s.passed ? "passed" : "failed"}`}>
+                    <span className="recent-icon">
+                      {s.passed ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+                    </span>
+                    <span className="recent-topic">{s.topic}</span>
+                    <span className="recent-score">{s.percent}%</span>
+                    <span className="recent-date">
+                      {new Date(s.date).toLocaleDateString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {stats.totalQuizzes === 0 && (
+              <p className="stats-empty">
+                {language === "fr"
+                  ? "Aucun quiz terminé. Commencez votre premier quiz !"
+                  : "No quizzes completed yet. Start your first quiz!"}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Setup */}
-        {state === "setup" && (
+        {state === "setup" && !showStats && (
           <div className="quiz-setup">
             <div className="setup-section">
               <label className="setup-label">
@@ -441,6 +556,31 @@ export function QuizMode({ open, onClose }: Props) {
           color: var(--text-secondary);
           margin-top: 2px;
         }
+        .quiz-header-right {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .stats-toggle {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          padding: 6px 12px;
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          color: var(--text-secondary);
+          font-size: 0.75rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .stats-toggle:hover,
+        .stats-toggle.active {
+          border-color: var(--accent);
+          color: var(--accent);
+          background: var(--accent-dim);
+        }
         .quiz-close {
           background: none;
           border: 1px solid transparent;
@@ -454,6 +594,131 @@ export function QuizMode({ open, onClose }: Props) {
           border-color: var(--border);
           color: var(--text-primary);
           background: var(--bg-tertiary);
+        }
+
+        /* Stats panel */
+        .quiz-stats {
+          padding: 24px;
+        }
+        .stats-overview {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 10px;
+          margin-bottom: 24px;
+        }
+        .stat-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 14px 8px;
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+        }
+        .stat-value {
+          font-size: 1.3rem;
+          font-weight: 800;
+          color: var(--accent);
+        }
+        .stat-label {
+          font-size: 0.65rem;
+          color: var(--text-secondary);
+          text-align: center;
+          margin-top: 4px;
+        }
+        .topic-progress,
+        .recent-scores {
+          margin-bottom: 20px;
+        }
+        .progress-title {
+          font-size: 0.72rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.6px;
+          color: var(--text-secondary);
+          margin-bottom: 10px;
+        }
+        .topic-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 6px 0;
+        }
+        .topic-name {
+          font-size: 0.78rem;
+          color: var(--text-primary);
+          width: 140px;
+          min-width: 140px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .topic-bar-bg {
+          flex: 1;
+          height: 8px;
+          background: var(--bg-tertiary);
+          border-radius: 4px;
+          overflow: hidden;
+        }
+        .topic-bar-fill {
+          height: 100%;
+          border-radius: 4px;
+          transition: width 0.6s var(--ease-out-expo);
+        }
+        .topic-percent {
+          font-size: 0.75rem;
+          font-weight: 700;
+          color: var(--text-primary);
+          min-width: 35px;
+          text-align: right;
+        }
+        .topic-best {
+          font-size: 0.65rem;
+          color: var(--text-secondary);
+          min-width: 65px;
+          text-align: right;
+        }
+        .recent-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 12px;
+          background: var(--bg-tertiary);
+          border-radius: 8px;
+          margin-bottom: 4px;
+          border-left: 3px solid transparent;
+        }
+        .recent-row.passed {
+          border-left-color: var(--success);
+        }
+        .recent-row.failed {
+          border-left-color: var(--error);
+        }
+        .recent-icon {
+          display: flex;
+        }
+        .recent-row.passed .recent-icon { color: var(--success); }
+        .recent-row.failed .recent-icon { color: var(--error); }
+        .recent-topic {
+          flex: 1;
+          font-size: 0.78rem;
+          text-transform: capitalize;
+          color: var(--text-primary);
+        }
+        .recent-score {
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: var(--text-primary);
+        }
+        .recent-date {
+          font-size: 0.68rem;
+          color: var(--text-secondary);
+        }
+        .stats-empty {
+          text-align: center;
+          color: var(--text-secondary);
+          font-size: 0.85rem;
+          padding: 40px 20px;
         }
 
         /* Setup */

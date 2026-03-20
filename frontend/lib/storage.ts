@@ -269,6 +269,145 @@ export function getAnalytics(): AnalyticsData {
   };
 }
 
+// ---------- quiz scores ----------
+
+const QUIZ_KEY = "fm_quiz_scores";
+
+export interface QuizScore {
+  id: string;
+  topic: string;
+  difficulty: string;
+  score: number;
+  total: number;
+  percent: number;
+  passed: boolean;
+  date: string;
+}
+
+export interface QuizStats {
+  totalQuizzes: number;
+  totalCorrect: number;
+  totalQuestions: number;
+  averagePercent: number;
+  bestStreak: number;
+  byTopic: Record<string, { attempts: number; bestScore: number; avgPercent: number }>;
+  recentScores: QuizScore[];
+}
+
+export function saveQuizScore(score: Omit<QuizScore, "id" | "date">): QuizScore {
+  const entry: QuizScore = {
+    ...score,
+    id: uuid(),
+    date: new Date().toISOString(),
+  };
+  const scores = getQuizScores();
+  scores.unshift(entry);
+  // Keep last 100 scores
+  writeJSON(QUIZ_KEY, scores.slice(0, 100));
+  return entry;
+}
+
+export function getQuizScores(): QuizScore[] {
+  return readJSON<QuizScore[]>(QUIZ_KEY, []);
+}
+
+export function getQuizStats(): QuizStats {
+  const scores = getQuizScores();
+
+  const totalQuizzes = scores.length;
+  let totalCorrect = 0;
+  let totalQuestions = 0;
+  const byTopic: Record<string, { attempts: number; bestScore: number; totalPercent: number }> = {};
+
+  for (const s of scores) {
+    totalCorrect += s.score;
+    totalQuestions += s.total;
+
+    if (!byTopic[s.topic]) {
+      byTopic[s.topic] = { attempts: 0, bestScore: 0, totalPercent: 0 };
+    }
+    byTopic[s.topic].attempts++;
+    byTopic[s.topic].bestScore = Math.max(byTopic[s.topic].bestScore, s.percent);
+    byTopic[s.topic].totalPercent += s.percent;
+  }
+
+  const topicStats: Record<string, { attempts: number; bestScore: number; avgPercent: number }> = {};
+  for (const [topic, data] of Object.entries(byTopic)) {
+    topicStats[topic] = {
+      attempts: data.attempts,
+      bestScore: data.bestScore,
+      avgPercent: Math.round(data.totalPercent / data.attempts),
+    };
+  }
+
+  // Best consecutive passing streak
+  let bestStreak = 0;
+  let currentStreak = 0;
+  for (const s of scores) {
+    if (s.passed) {
+      currentStreak++;
+      bestStreak = Math.max(bestStreak, currentStreak);
+    } else {
+      currentStreak = 0;
+    }
+  }
+
+  return {
+    totalQuizzes,
+    totalCorrect,
+    totalQuestions,
+    averagePercent: totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0,
+    bestStreak,
+    byTopic: topicStats,
+    recentScores: scores.slice(0, 10),
+  };
+}
+
+// ---------- bookmarks ----------
+
+const BOOKMARKS_KEY = "fm_bookmarks";
+
+export interface Bookmark {
+  id: string;
+  sessionId: string;
+  messageId: string;
+  content: string;
+  preview: string;
+  tag?: string;
+  createdAt: string;
+}
+
+export function getBookmarks(): Bookmark[] {
+  return readJSON<Bookmark[]>(BOOKMARKS_KEY, []).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+}
+
+export function addBookmark(sessionId: string, messageId: string, content: string, tag?: string): Bookmark {
+  const bookmark: Bookmark = {
+    id: uuid(),
+    sessionId,
+    messageId,
+    content,
+    preview: content.slice(0, 150).replace(/[#*`_]/g, "").trim() + (content.length > 150 ? "…" : ""),
+    tag,
+    createdAt: new Date().toISOString(),
+  };
+  const bookmarks = getBookmarks();
+  bookmarks.unshift(bookmark);
+  writeJSON(BOOKMARKS_KEY, bookmarks.slice(0, 50));
+  return bookmark;
+}
+
+export function removeBookmark(id: string): void {
+  const bookmarks = getBookmarks().filter((b) => b.id !== id);
+  writeJSON(BOOKMARKS_KEY, bookmarks);
+}
+
+export function isBookmarked(messageId: string): boolean {
+  return getBookmarks().some((b) => b.messageId === messageId);
+}
+
 // ---------- utility ----------
 
 export function clearAllData(): void {

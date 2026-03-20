@@ -5,7 +5,7 @@ import { Source } from "@/lib/api";
 import { SourceCard } from "./SourceCard";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { User, ThumbsUp, ThumbsDown, Copy, Check, Download } from "lucide-react";
+import { User, ThumbsUp, ThumbsDown, Copy, Check, Download, Bookmark, BookmarkCheck } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { CodeBlock } from "./CodeBlock";
@@ -17,10 +17,13 @@ interface Props {
   sources?: Source[];
   isLoading?: boolean;
   isStreaming?: boolean;
+  messageId?: string;
   onFeedback?: (feedback: "up" | "down") => void;
+  onBookmark?: (messageId: string, content: string) => void;
+  isBookmarked?: boolean;
 }
 
-export function MessageBubble({ role, content, sources, isLoading, isStreaming, onFeedback }: Props) {
+export function MessageBubble({ role, content, sources, isLoading, isStreaming, messageId, onFeedback, onBookmark, isBookmarked }: Props) {
   const [elapsed, setElapsed] = useState(0);
   const [feedbackGiven, setFeedbackGiven] = useState<"up" | "down" | null>(null);
   const [copied, setCopied] = useState(false);
@@ -192,6 +195,16 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
                   <Download size={13} />
                   <span>{t("export.download")}</span>
                 </button>
+                {onBookmark && messageId && (
+                  <button
+                    className={`export-btn ${isBookmarked ? "bookmarked" : ""}`}
+                    onClick={() => onBookmark(messageId, content)}
+                    title={isBookmarked ? "Bookmarked" : "Bookmark"}
+                  >
+                    {isBookmarked ? <BookmarkCheck size={13} /> : <Bookmark size={13} />}
+                    <span>{isBookmarked ? "Saved" : "Save"}</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -353,6 +366,11 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
           border-color: var(--success);
           color: var(--success);
           background: rgba(34, 197, 94, 0.1);
+        }
+        .export-btn.bookmarked {
+          border-color: #f59e0b;
+          color: #f59e0b;
+          background: rgba(245, 158, 11, 0.1);
         }
 
         .sources-list {

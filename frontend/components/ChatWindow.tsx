@@ -8,6 +8,9 @@ import {
   createSession,
   updateSessionTitle,
   autoTagSession,
+  addBookmark,
+  removeBookmark,
+  isBookmarked,
   LocalMessage,
 } from "@/lib/storage";
 import { MessageBubble } from "./MessageBubble";
@@ -291,6 +294,36 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     );
   }
 
+  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
+
+  // Load bookmarked IDs on session change
+  useEffect(() => {
+    if (!sessionId) {
+      setBookmarkedIds(new Set());
+      return;
+    }
+    const stored = getMessages(sessionId);
+    const ids = new Set<string>();
+    stored.forEach((m) => {
+      if (isBookmarked(m.id)) ids.add(m.id);
+    });
+    setBookmarkedIds(ids);
+  }, [sessionId]);
+
+  function handleBookmark(messageId: string, content: string) {
+    if (bookmarkedIds.has(messageId)) {
+      removeBookmark(messageId);
+      setBookmarkedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(messageId);
+        return next;
+      });
+    } else {
+      addBookmark(currentSessionId || "", messageId, content);
+      setBookmarkedIds((prev) => new Set(prev).add(messageId));
+    }
+  }
+
   function handleFeedback(msg: ChatMessage, feedback: "up" | "down") {
     if (msg.userQuestion) {
       submitFeedback(msg.userQuestion, msg.content, feedback);
@@ -361,6 +394,13 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
                 content={msg.content}
                 sources={msg.sources}
                 isStreaming={msg.isStreaming}
+                messageId={msg.id}
+                isBookmarked={bookmarkedIds.has(msg.id)}
+                onBookmark={
+                  msg.role === "assistant" && msg.content && !msg.isStreaming
+                    ? handleBookmark
+                    : undefined
+                }
                 onFeedback={
                   msg.role === "assistant" && msg.content && !msg.isStreaming
                     ? (fb) => handleFeedback(msg, fb)
