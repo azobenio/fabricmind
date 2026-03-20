@@ -20,10 +20,12 @@ async def generate_quiz(request: QuizRequest):
     multiple-choice questions based on the documentation.
     """
     # Retrieve relevant chunks for the topic
+    # Don't filter by category — the topic text provides enough
+    # semantic context for accurate retrieval
     raw_chunks = await retrieve_chunks(
         query=request.topic,
         match_count=10,
-        category=request.category,
+        category=None,
     )
 
     if not raw_chunks:

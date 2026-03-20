@@ -150,15 +150,6 @@ export default function Home() {
                 FabricMind
               </h1>
               <div className="header-actions">
-                <LanguageToggle />
-                <ThemeToggle />
-                <button
-                  className="header-icon-btn"
-                  onClick={() => setShowAnalytics(true)}
-                  title="Analytics (Ctrl+Shift+A)"
-                >
-                  <BarChart3 size={15} />
-                </button>
                 <button
                   className="header-icon-btn settings-icon"
                   onClick={() => setShowSettings(true)}
@@ -167,6 +158,17 @@ export default function Home() {
                   <Settings size={15} />
                 </button>
               </div>
+            </div>
+            <div className="toolbar-row">
+              <LanguageToggle />
+              <ThemeToggle />
+              <button
+                className="header-icon-btn"
+                onClick={() => setShowAnalytics(true)}
+                title="Analytics (Ctrl+Shift+A)"
+              >
+                <BarChart3 size={15} />
+              </button>
             </div>
             <button
               className="new-chat-btn"
@@ -459,6 +461,13 @@ export default function Home() {
           color: white;
           border-radius: 4px;
           letter-spacing: 0.5px;
+        }
+
+        .toolbar-row {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-bottom: 12px;
         }
 
         .new-chat-btn {
