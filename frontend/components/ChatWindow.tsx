@@ -153,19 +153,10 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     let accumulatedSources: Source[] = [];
     let accumulatedSuggestions: string[] = [];
     let doneReceived = false;
+    let firstTokenReceived = false;
 
-    // Add placeholder message for streaming
-    const partialMsg: ChatMessage = {
-      id: assistantId,
-      role: "assistant",
-      content: "",
-      sources: [],
-      suggestions: [],
-      userQuestion: message,
-      isStreaming: true,
-    };
-    setMessages((prev) => [...prev, partialMsg]);
-    setLoading(false);
+    // Keep loading=true — show the bouncing dots until first token arrives
+    // Don't add the streaming message yet
 
     // Real SSE streaming
     streamAbortRef.current = sendMessageStream(
@@ -175,24 +166,46 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
       {
         onToken(token: string) {
           accumulatedContent += token;
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? { ...m, content: accumulatedContent, isStreaming: true }
-                : m
-            )
-          );
+
+          if (!firstTokenReceived) {
+            // First token! Switch from loading dots to streaming message
+            firstTokenReceived = true;
+            setLoading(false);
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: assistantId,
+                role: "assistant",
+                content: accumulatedContent,
+                sources: [],
+                suggestions: [],
+                userQuestion: message,
+                isStreaming: true,
+              },
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? { ...m, content: accumulatedContent, isStreaming: true }
+                  : m
+              )
+            );
+          }
         },
 
         onSources(sources: Source[]) {
           accumulatedSources = sources;
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? { ...m, sources }
-                : m
-            )
-          );
+          // Sources may arrive before first token — only update if message exists
+          if (firstTokenReceived) {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? { ...m, sources }
+                  : m
+              )
+            );
+          }
         },
 
         onSuggestions(suggestions: string[]) {
@@ -209,21 +222,39 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         onDone() {
           if (doneReceived) return; // Prevent double-fire
           doneReceived = true;
+          setLoading(false);
 
-          // Finalize the message
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? {
-                    ...m,
-                    content: accumulatedContent,
-                    sources: accumulatedSources,
-                    suggestions: accumulatedSuggestions,
-                    isStreaming: false,
-                  }
-                : m
-            )
-          );
+          if (!firstTokenReceived) {
+            // No tokens received — add the final message directly
+            firstTokenReceived = true;
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: assistantId,
+                role: "assistant",
+                content: accumulatedContent || t("error.chat"),
+                sources: accumulatedSources,
+                suggestions: accumulatedSuggestions,
+                userQuestion: message,
+                isStreaming: false,
+              },
+            ]);
+          } else {
+            // Finalize the streamed message
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? {
+                      ...m,
+                      content: accumulatedContent,
+                      sources: accumulatedSources,
+                      suggestions: accumulatedSuggestions,
+                      isStreaming: false,
+                    }
+                  : m
+              )
+            );
+          }
 
           // Persist to localStorage
           const userLocal: LocalMessage = {
@@ -246,6 +277,25 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
 
         onError(error: string) {
           console.error("Stream error:", error);
+          setLoading(false);
+
+          // If no message was added yet, add one for the fallback
+          if (!firstTokenReceived) {
+            firstTokenReceived = true;
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: assistantId,
+                role: "assistant",
+                content: "",
+                sources: [],
+                suggestions: [],
+                userQuestion: message,
+                isStreaming: true,
+              },
+            ]);
+          }
+
           // Fallback: try non-streaming endpoint
           sendMessage(message, category, history)
             .then((response) => {
