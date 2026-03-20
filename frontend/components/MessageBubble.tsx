@@ -4,8 +4,11 @@ import { useState, useEffect, useCallback } from "react";
 import { Source } from "@/lib/api";
 import { SourceCard } from "./SourceCard";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { User, ThumbsUp, ThumbsDown, Copy, Check, Download } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
+import { MermaidDiagram } from "./MermaidDiagram";
+import { CodeBlock } from "./CodeBlock";
 import { useLanguage } from "@/lib/i18n";
 
 interface Props {
@@ -98,7 +101,75 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         ) : (
           <>
             <div className="message-content">
-              <ReactMarkdown>{content}</ReactMarkdown>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  code({ node, className, children, ...props }) {
+                    const match = /language-(\w+)/.exec(className || "");
+                    const codeString = String(children).replace(/\n$/, "");
+
+                    // Mermaid diagrams
+                    if (match && match[1] === "mermaid") {
+                      return <MermaidDiagram chart={codeString} />;
+                    }
+
+                    // Multi-line code blocks with syntax highlighting
+                    if (match) {
+                      return <CodeBlock language={match[1]}>{codeString}</CodeBlock>;
+                    }
+
+                    // Inline code
+                    return (
+                      <code className={className} {...props}>
+                        {children}
+                      </code>
+                    );
+                  },
+                  // Better table rendering
+                  table({ children }) {
+                    return (
+                      <div style={{ overflowX: "auto", margin: "8px 0" }}>
+                        <table style={{
+                          width: "100%",
+                          borderCollapse: "collapse",
+                          fontSize: "0.85rem",
+                        }}>
+                          {children}
+                        </table>
+                      </div>
+                    );
+                  },
+                  th({ children }) {
+                    return (
+                      <th style={{
+                        padding: "8px 12px",
+                        borderBottom: "2px solid var(--accent)",
+                        textAlign: "left",
+                        fontWeight: 600,
+                        color: "var(--accent)",
+                        fontSize: "0.8rem",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.3px",
+                      }}>
+                        {children}
+                      </th>
+                    );
+                  },
+                  td({ children }) {
+                    return (
+                      <td style={{
+                        padding: "8px 12px",
+                        borderBottom: "1px solid var(--border)",
+                        color: "var(--text-primary)",
+                      }}>
+                        {children}
+                      </td>
+                    );
+                  },
+                }}
+              >
+                {content}
+              </ReactMarkdown>
               {isStreaming && <span className="streaming-cursor" />}
             </div>
 

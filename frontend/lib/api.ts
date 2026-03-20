@@ -65,6 +65,100 @@ export async function sendMessage(
   return resp.json();
 }
 
+/**
+ * Stream a message response using Server-Sent Events.
+ * Returns an EventSource-like interface with callbacks.
+ */
+export function sendMessageStream(
+  message: string,
+  category: string | null,
+  history: { role: string; content: string }[] = [],
+  callbacks: {
+    onToken: (token: string) => void;
+    onSources: (sources: Source[]) => void;
+    onSuggestions: (suggestions: string[]) => void;
+    onDone: () => void;
+    onError: (error: string) => void;
+  }
+): AbortController {
+  const controller = new AbortController();
+
+  fetch(`${API_URL}/chat/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, category, history }),
+    signal: controller.signal,
+  })
+    .then(async (resp) => {
+      if (!resp.ok) {
+        callbacks.onError(`Stream request failed: ${resp.status}`);
+        return;
+      }
+
+      const reader = resp.body?.getReader();
+      if (!reader) {
+        callbacks.onError("No response body");
+        return;
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        // Parse SSE events from buffer
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || ""; // Keep incomplete last line
+
+        let eventType = "";
+        for (const line of lines) {
+          if (line.startsWith("event: ")) {
+            eventType = line.slice(7).trim();
+          } else if (line.startsWith("data: ")) {
+            const data = line.slice(6);
+            try {
+              const parsed = JSON.parse(data);
+              switch (eventType) {
+                case "token":
+                  callbacks.onToken(parsed.token);
+                  break;
+                case "sources":
+                  callbacks.onSources(parsed.sources || []);
+                  break;
+                case "suggestions":
+                  callbacks.onSuggestions(parsed.suggestions || []);
+                  break;
+                case "done":
+                  callbacks.onDone();
+                  break;
+                case "error":
+                  callbacks.onError(parsed.message || "Unknown error");
+                  break;
+              }
+            } catch {
+              // Skip malformed JSON
+            }
+            eventType = "";
+          }
+        }
+      }
+
+      // Ensure done is called even if the stream ends without explicit done event
+      callbacks.onDone();
+    })
+    .catch((err) => {
+      if (err.name !== "AbortError") {
+        callbacks.onError(err.message || "Stream connection failed");
+      }
+    });
+
+  return controller;
+}
+
 export async function submitFeedback(
   question: string,
   answer: string,

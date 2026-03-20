@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { sendMessage, submitFeedback, trackEvent, Source } from "@/lib/api";
+import { sendMessage, sendMessageStream, submitFeedback, trackEvent, Source } from "@/lib/api";
 import {
   getMessages,
   saveMessages,
@@ -96,16 +96,12 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     }
   }, [input]);
 
-  const streamingEnabled = typeof window !== "undefined"
-    ? localStorage.getItem("fabricmind-streaming") !== "false"
-    : true;
+  const streamAbortRef = useRef<AbortController | null>(null);
 
-  const streamIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // Cleanup streaming interval on unmount
+  // Cleanup stream on unmount
   useEffect(() => {
     return () => {
-      if (streamIntervalRef.current) clearInterval(streamIntervalRef.current);
+      streamAbortRef.current?.abort();
     };
   }, []);
 
@@ -143,104 +139,156 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
 
-    try {
-      // Build conversation history for context (last 10 messages)
-      const history = messages.slice(-10).map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
+    // Build conversation history for context (last 10 messages)
+    const history = messages.slice(-10).map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
 
-      const response = await sendMessage(message, category, history);
+    const assistantId = crypto.randomUUID();
+    let accumulatedContent = "";
+    let accumulatedSources: Source[] = [];
+    let accumulatedSuggestions: string[] = [];
+    let doneReceived = false;
 
-      const assistantId = crypto.randomUUID();
-      const fullContent = response.answer;
+    // Add placeholder message for streaming
+    const partialMsg: ChatMessage = {
+      id: assistantId,
+      role: "assistant",
+      content: "",
+      sources: [],
+      suggestions: [],
+      userQuestion: message,
+      isStreaming: true,
+    };
+    setMessages((prev) => [...prev, partialMsg]);
+    setLoading(false);
 
-      if (streamingEnabled && fullContent.length > 0) {
-        // Typewriter streaming effect
-        let charIndex = 0;
-        const chunkSize = 3; // characters per tick
-        const intervalMs = 12; // ms per tick (~250 chars/sec)
+    // Real SSE streaming
+    streamAbortRef.current = sendMessageStream(
+      message,
+      category,
+      history,
+      {
+        onToken(token: string) {
+          accumulatedContent += token;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, content: accumulatedContent, isStreaming: true }
+                : m
+            )
+          );
+        },
 
-        // Add partial message
-        const partialMsg: ChatMessage = {
-          id: assistantId,
-          role: "assistant",
-          content: "",
-          sources: [],
-          suggestions: [],
-          userQuestion: message,
-          isStreaming: true,
-        };
-        setMessages((prev) => [...prev, partialMsg]);
-        setLoading(false);
+        onSources(sources: Source[]) {
+          accumulatedSources = sources;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, sources }
+                : m
+            )
+          );
+        },
 
-        await new Promise<void>((resolve) => {
-          streamIntervalRef.current = setInterval(() => {
-            charIndex = Math.min(charIndex + chunkSize, fullContent.length);
-            const partial = fullContent.slice(0, charIndex);
+        onSuggestions(suggestions: string[]) {
+          accumulatedSuggestions = suggestions;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, suggestions }
+                : m
+            )
+          );
+        },
 
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId
-                  ? {
-                      ...m,
-                      content: partial,
-                      isStreaming: charIndex < fullContent.length,
-                      sources: charIndex >= fullContent.length ? response.sources : [],
-                      suggestions: charIndex >= fullContent.length ? (response.suggestions || []) : [],
-                    }
-                  : m
-              )
-            );
+        onDone() {
+          if (doneReceived) return; // Prevent double-fire
+          doneReceived = true;
 
-            if (charIndex >= fullContent.length) {
-              clearInterval(streamIntervalRef.current!);
-              streamIntervalRef.current = null;
-              resolve();
-            }
-          }, intervalMs);
-        });
-      } else {
-        // Instant display (no streaming)
-        const assistantMsg: ChatMessage = {
-          id: assistantId,
-          role: "assistant",
-          content: fullContent,
-          sources: response.sources,
-          suggestions: response.suggestions || [],
-          userQuestion: message,
-        };
-        setMessages((prev) => [...prev, assistantMsg]);
-        setLoading(false);
+          // Finalize the message
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    content: accumulatedContent,
+                    sources: accumulatedSources,
+                    suggestions: accumulatedSuggestions,
+                    isStreaming: false,
+                  }
+                : m
+            )
+          );
+
+          // Persist to localStorage
+          const userLocal: LocalMessage = {
+            id: userMsg.id,
+            role: "user",
+            content: message,
+            sources: [],
+            createdAt: new Date().toISOString(),
+          };
+          const assistantLocal: LocalMessage = {
+            id: assistantId,
+            role: "assistant",
+            content: accumulatedContent,
+            sources: accumulatedSources,
+            suggestions: accumulatedSuggestions,
+            createdAt: new Date().toISOString(),
+          };
+          saveMessages(activeSessionId!, [userLocal, assistantLocal]);
+        },
+
+        onError(error: string) {
+          console.error("Stream error:", error);
+          // Fallback: try non-streaming endpoint
+          sendMessage(message, category, history)
+            .then((response) => {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? {
+                        ...m,
+                        content: response.answer,
+                        sources: response.sources,
+                        suggestions: response.suggestions || [],
+                        isStreaming: false,
+                      }
+                    : m
+                )
+              );
+              // Persist to localStorage
+              const userLocal: LocalMessage = {
+                id: userMsg.id,
+                role: "user",
+                content: message,
+                sources: [],
+                createdAt: new Date().toISOString(),
+              };
+              const assistantLocal: LocalMessage = {
+                id: assistantId,
+                role: "assistant",
+                content: response.answer,
+                sources: response.sources,
+                suggestions: response.suggestions || [],
+                createdAt: new Date().toISOString(),
+              };
+              saveMessages(activeSessionId!, [userLocal, assistantLocal]);
+            })
+            .catch(() => {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, content: t("error.chat"), isStreaming: false }
+                    : m
+                )
+              );
+            });
+        },
       }
-
-      // Persist both messages to localStorage
-      const userLocal: LocalMessage = {
-        id: userMsg.id,
-        role: "user",
-        content: message,
-        sources: [],
-        createdAt: new Date().toISOString(),
-      };
-      const assistantLocal: LocalMessage = {
-        id: assistantId,
-        role: "assistant",
-        content: response.answer,
-        sources: response.sources,
-        suggestions: response.suggestions || [],
-        createdAt: new Date().toISOString(),
-      };
-      saveMessages(activeSessionId, [userLocal, assistantLocal]);
-    } catch (err) {
-      const errorMsg: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: t("error.chat"),
-      };
-      setMessages((prev) => [...prev, errorMsg]);
-    } finally {
-      setLoading(false);
-    }
+    );
   }
 
   function handleFeedback(msg: ChatMessage, feedback: "up" | "down") {

@@ -1,11 +1,14 @@
-"""FabricMind — Chat endpoint (RAG query pipeline)."""
+"""FabricMind — Chat endpoints (RAG query pipeline)."""
+
+import json
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 
 from api.models.schemas import ChatRequest, ChatResponse
 from api.services.retriever import retrieve_chunks, format_sources
 from api.services.reranker import rerank_chunks
-from api.services.llm import generate_answer
+from api.services.llm import generate_answer, generate_answer_stream
 
 router = APIRouter()
 
@@ -55,3 +58,56 @@ async def chat(request: ChatRequest):
         sources=sources,
         suggestions=suggestions,
     )
+
+
+@router.post("/chat/stream")
+async def chat_stream(request: ChatRequest):
+    """Streaming RAG endpoint using Server-Sent Events.
+
+    Emits:
+      event: sources  — retrieved sources (sent first)
+      event: token    — individual text tokens
+      event: suggestions — follow-up questions
+      event: done     — stream complete
+      event: error    — error occurred
+    """
+    history = [{"role": m.role, "content": m.content} for m in request.history[-10:]]
+
+    # Retrieve relevant chunks
+    raw_chunks = await retrieve_chunks(
+        query=request.message,
+        match_count=8,
+        category=request.category,
+    )
+
+    if not raw_chunks:
+        async def empty_stream():
+            yield f"event: token\ndata: {json.dumps({'token': 'I could not find any relevant information in the Fabric documentation for your question. Try rephrasing or selecting a different category.'})}\n\n"
+            yield f"event: done\ndata: {{}}\n\n"
+
+        return StreamingResponse(empty_stream(), media_type="text/event-stream")
+
+    # Rerank for precision
+    top_chunks = rerank_chunks(
+        query=request.message,
+        chunks=raw_chunks,
+        top_n=3,
+    )
+
+    # Format and send sources upfront
+    sources = format_sources(top_chunks)
+
+    async def event_stream():
+        # Send sources first so the UI can display them immediately
+        sources_data = [s.model_dump() for s in sources]
+        yield f"event: sources\ndata: {json.dumps({'sources': sources_data})}\n\n"
+
+        # Stream LLM answer tokens
+        async for sse_chunk in generate_answer_stream(
+            query=request.message,
+            chunks=top_chunks,
+            conversation_history=history,
+        ):
+            yield sse_chunk
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
