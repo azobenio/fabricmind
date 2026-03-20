@@ -57,3 +57,23 @@ class GlobalAnalyticsResponse(BaseModel):
     questions_per_day: list[dict] = []
     top_categories: list[dict] = []
     top_languages: list[dict] = []
+
+
+# ---------- Quiz (DP-600) ----------
+
+class QuizRequest(BaseModel):
+    topic: str = Field(..., min_length=1, max_length=500)
+    category: Optional[str] = None
+    count: int = Field(default=5, ge=1, le=10)
+    difficulty: str = Field(default="intermediate", pattern="^(beginner|intermediate|advanced)$")
+    language: str = Field(default="en", pattern="^(en|fr)$")
+
+
+class QuizQuestion(BaseModel):
+    id: int
+    question: str
+    options: list[str]
+    correct_index: int = Field(..., ge=0, le=3)
+    explanation: str
+    source_hint: str = ""
+    difficulty: str = "intermediate"

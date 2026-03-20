@@ -6,10 +6,13 @@ import { FilterSidebar } from "@/components/FilterSidebar";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer } from "@/lib/api";
-import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X, Settings, BarChart3 } from "lucide-react";
+import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X, Settings, BarChart3, GraduationCap } from "lucide-react";
 import { FabricMindLogo } from "@/components/FabricMindLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { AnalyticsPanel } from "@/components/AnalyticsPanel";
+import { QuizMode } from "@/components/QuizMode";
 import { useLanguage } from "@/lib/i18n";
 
 type ServerStatus = "waking" | "ready" | "error";
@@ -22,6 +25,7 @@ export default function Home() {
   const [showBetaBanner, setShowBetaBanner] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [showQuiz, setShowQuiz] = useState(false);
   const { t } = useLanguage();
 
   // Warm up the API on first load
@@ -146,6 +150,15 @@ export default function Home() {
                 FabricMind
               </h1>
               <div className="header-actions">
+                <LanguageToggle />
+                <ThemeToggle />
+                <button
+                  className="header-icon-btn quiz-btn"
+                  onClick={() => setShowQuiz(true)}
+                  title={t("quiz.title")}
+                >
+                  <GraduationCap size={15} />
+                </button>
                 <button
                   className="header-icon-btn"
                   onClick={() => setShowAnalytics(true)}
@@ -204,6 +217,7 @@ export default function Home() {
       {/* Modals */}
       <SettingsPanel open={showSettings} onClose={() => setShowSettings(false)} />
       <AnalyticsPanel open={showAnalytics} onClose={() => setShowAnalytics(false)} />
+      <QuizMode open={showQuiz} onClose={() => setShowQuiz(false)} />
 
       <style jsx>{`
         .app-layout {
@@ -408,6 +422,23 @@ export default function Home() {
         }
         .header-icon-btn.settings-icon:hover {
           transform: rotate(45deg);
+        }
+        .header-icon-btn.quiz-btn {
+          position: relative;
+        }
+        .header-icon-btn.quiz-btn::after {
+          content: "DP-600";
+          position: absolute;
+          top: -6px;
+          right: -8px;
+          font-size: 0.45rem;
+          font-weight: 700;
+          padding: 1px 3px;
+          background: var(--accent);
+          color: white;
+          border-radius: 3px;
+          letter-spacing: 0.3px;
+          line-height: 1;
         }
 
         .new-chat-btn {

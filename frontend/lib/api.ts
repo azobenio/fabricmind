@@ -185,6 +185,44 @@ export async function getCategories(): Promise<Category[]> {
   }
 }
 
+// ---------- Quiz (DP-600) ----------
+
+export interface QuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+  source_hint: string;
+  difficulty: string;
+}
+
+export async function generateQuiz(
+  topic: string,
+  options?: {
+    category?: string | null;
+    count?: number;
+    difficulty?: string;
+    language?: string;
+  }
+): Promise<QuizQuestion[]> {
+  const resp = await fetch(`${API_URL}/quiz/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      topic,
+      category: options?.category || null,
+      count: options?.count || 5,
+      difficulty: options?.difficulty || "intermediate",
+      language: options?.language || "en",
+    }),
+  });
+  if (!resp.ok) {
+    throw new Error(`Quiz generation failed: ${resp.status}`);
+  }
+  return resp.json();
+}
+
 // ---------- Anonymous analytics tracking ----------
 
 /**

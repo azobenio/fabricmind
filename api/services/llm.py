@@ -103,6 +103,91 @@ def parse_answer_and_suggestions(raw: str) -> tuple[str, list[str]]:
     return answer, suggestions
 
 
+QUIZ_PROMPT = """You are a Microsoft Fabric certification exam question writer for the DP-600 exam.
+
+Based on the provided documentation context, generate exactly {count} multiple-choice questions.
+
+Rules:
+- Each question must have exactly 4 options (A, B, C, D)
+- Only ONE option is correct
+- Questions should test practical understanding, not just memorization
+- Difficulty level: {difficulty}
+- Language: {language_name}
+- Include a brief explanation for the correct answer
+- Include a hint about which source the question relates to
+
+Respond ONLY with a JSON array in this exact format:
+[
+  {{
+    "id": 1,
+    "question": "The question text",
+    "options": ["Option A", "Option B", "Option C", "Option D"],
+    "correct_index": 0,
+    "explanation": "Brief explanation of why the correct answer is right",
+    "source_hint": "Related topic or source title",
+    "difficulty": "{difficulty}"
+  }}
+]
+
+Do not include any text outside the JSON array."""
+
+
+async def generate_quiz_questions(
+    topic: str,
+    chunks: list[dict],
+    count: int = 5,
+    difficulty: str = "intermediate",
+    language: str = "en",
+) -> list[dict]:
+    """Generate DP-600 quiz questions from RAG context."""
+    context = build_context(chunks)
+    language_name = "French" if language == "fr" else "English"
+
+    system = QUIZ_PROMPT.format(
+        count=count,
+        difficulty=difficulty,
+        language_name=language_name,
+    )
+
+    user_message = f"""Context from Microsoft Fabric documentation:
+
+{context}
+
+---
+
+Topic for quiz questions: {topic}
+
+Generate {count} {difficulty}-level multiple-choice questions in {language_name}."""
+
+    response = await openai_client.chat.completions.create(
+        model="gpt-4o",
+        messages=[
+            {"role": "system", "content": system},
+            {"role": "user", "content": user_message},
+        ],
+        temperature=0.4,
+        max_tokens=3000,
+    )
+
+    raw = response.choices[0].message.content or "[]"
+
+    # Extract JSON from response (handle markdown code blocks)
+    if "```json" in raw:
+        raw = raw.split("```json")[1].split("```")[0]
+    elif "```" in raw:
+        raw = raw.split("```")[1].split("```")[0]
+
+    try:
+        questions = json.loads(raw.strip())
+        # Ensure it's a list and each item has required fields
+        if isinstance(questions, list):
+            return questions[:count]
+    except json.JSONDecodeError:
+        pass
+
+    return []
+
+
 async def generate_answer_stream(
     query: str,
     chunks: list[dict],

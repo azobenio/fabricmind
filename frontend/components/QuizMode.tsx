@@ -1,0 +1,898 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { generateQuiz, QuizQuestion, trackEvent } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
+import {
+  X,
+  GraduationCap,
+  ChevronRight,
+  ChevronLeft,
+  CheckCircle2,
+  XCircle,
+  Trophy,
+  RotateCcw,
+  Loader2,
+  Sparkles,
+  Target,
+  Zap,
+  Brain,
+} from "lucide-react";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+}
+
+type QuizState = "setup" | "loading" | "playing" | "review";
+type Difficulty = "beginner" | "intermediate" | "advanced";
+
+const TOPICS = [
+  { key: "lakehouse", label: { en: "Lakehouse & Delta Tables", fr: "Lakehouse et tables Delta" }, icon: "database" },
+  { key: "pipelines", label: { en: "Data Pipelines & Dataflows", fr: "Pipelines de données et Dataflows" }, icon: "workflow" },
+  { key: "warehouse", label: { en: "Data Warehouse & T-SQL", fr: "Data Warehouse et T-SQL" }, icon: "database" },
+  { key: "notebooks", label: { en: "Spark Notebooks & PySpark", fr: "Notebooks Spark et PySpark" }, icon: "sparkles" },
+  { key: "onelake", label: { en: "OneLake Architecture", fr: "Architecture OneLake" }, icon: "brain" },
+  { key: "security", label: { en: "Security & Governance", fr: "Sécurité et Gouvernance" }, icon: "target" },
+  { key: "realtime", label: { en: "Real-Time Intelligence", fr: "Intelligence en temps réel" }, icon: "zap" },
+  { key: "power-bi", label: { en: "Power BI & Semantic Models", fr: "Power BI et modèles sémantiques" }, icon: "sparkles" },
+];
+
+const DIFFICULTY_CONFIG: Record<Difficulty, { label: { en: string; fr: string }; color: string; icon: React.ReactNode }> = {
+  beginner: { label: { en: "Beginner", fr: "Débutant" }, color: "#22c55e", icon: <Target size={16} /> },
+  intermediate: { label: { en: "Intermediate", fr: "Intermédiaire" }, color: "#f59e0b", icon: <Zap size={16} /> },
+  advanced: { label: { en: "Advanced", fr: "Avancé" }, color: "#ef4444", icon: <Brain size={16} /> },
+};
+
+export function QuizMode({ open, onClose }: Props) {
+  const { language, t } = useLanguage();
+  const [state, setState] = useState<QuizState>("setup");
+  const [selectedTopic, setSelectedTopic] = useState<string>("lakehouse");
+  const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
+  const [questionCount, setQuestionCount] = useState(5);
+  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answers, setAnswers] = useState<(number | null)[]>([]);
+  const [showExplanation, setShowExplanation] = useState(false);
+
+  const currentQuestion = questions[currentIndex];
+  const score = answers.reduce<number>(
+    (acc, answer, i) => (acc ?? 0) + (answer === questions[i]?.correct_index ? 1 : 0),
+    0
+  );
+
+  const handleStartQuiz = useCallback(async () => {
+    setState("loading");
+
+    const topic = TOPICS.find((t) => t.key === selectedTopic);
+    const topicLabel = topic?.label[language] || selectedTopic;
+
+    try {
+      trackEvent("quiz_start", { category: selectedTopic, language, metadata: { difficulty } });
+
+      const result = await generateQuiz(topicLabel, {
+        category: selectedTopic,
+        count: questionCount,
+        difficulty,
+        language,
+      });
+
+      if (result.length === 0) {
+        setState("setup");
+        return;
+      }
+
+      setQuestions(result);
+      setAnswers(new Array(result.length).fill(null));
+      setCurrentIndex(0);
+      setShowExplanation(false);
+      setState("playing");
+    } catch {
+      setState("setup");
+    }
+  }, [selectedTopic, difficulty, questionCount, language]);
+
+  const handleAnswer = (optionIndex: number) => {
+    if (answers[currentIndex] !== null) return; // Already answered
+    const newAnswers = [...answers];
+    newAnswers[currentIndex] = optionIndex;
+    setAnswers(newAnswers);
+    setShowExplanation(true);
+  };
+
+  const handleNext = () => {
+    if (currentIndex < questions.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+      setShowExplanation(false);
+    } else {
+      trackEvent("quiz_complete", {
+        category: selectedTopic,
+        language,
+        metadata: { score, total: questions.length, difficulty },
+      });
+      setState("review");
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex(currentIndex - 1);
+      setShowExplanation(answers[currentIndex - 1] !== null);
+    }
+  };
+
+  const handleReset = () => {
+    setState("setup");
+    setQuestions([]);
+    setAnswers([]);
+    setCurrentIndex(0);
+    setShowExplanation(false);
+  };
+
+  if (!open) return null;
+
+  const scorePercent = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
+  const passed = scorePercent >= 70;
+
+  return (
+    <div className="quiz-overlay">
+      <div className="quiz-modal">
+        {/* Header */}
+        <div className="quiz-header">
+          <div className="quiz-header-left">
+            <GraduationCap size={20} />
+            <div>
+              <h2>{language === "fr" ? "Mode Quiz DP-600" : "DP-600 Quiz Mode"}</h2>
+              <p className="quiz-subtitle">
+                {language === "fr"
+                  ? "Entraînez-vous pour la certification Microsoft Fabric Analytics Engineer"
+                  : "Practice for Microsoft Fabric Analytics Engineer certification"}
+              </p>
+            </div>
+          </div>
+          <button className="quiz-close" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Setup */}
+        {state === "setup" && (
+          <div className="quiz-setup">
+            <div className="setup-section">
+              <label className="setup-label">
+                {language === "fr" ? "Sujet" : "Topic"}
+              </label>
+              <div className="topic-grid">
+                {TOPICS.map((topic) => (
+                  <button
+                    key={topic.key}
+                    className={`topic-btn ${selectedTopic === topic.key ? "active" : ""}`}
+                    onClick={() => setSelectedTopic(topic.key)}
+                  >
+                    {topic.icon === "sparkles" && <Sparkles size={14} />}
+                    {topic.icon === "database" && <Target size={14} />}
+                    {topic.icon === "workflow" && <Zap size={14} />}
+                    {topic.icon === "brain" && <Brain size={14} />}
+                    {topic.icon === "target" && <Target size={14} />}
+                    {topic.icon === "zap" && <Zap size={14} />}
+                    <span>{topic.label[language]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="setup-section">
+              <label className="setup-label">
+                {language === "fr" ? "Difficulté" : "Difficulty"}
+              </label>
+              <div className="difficulty-row">
+                {(Object.keys(DIFFICULTY_CONFIG) as Difficulty[]).map((d) => (
+                  <button
+                    key={d}
+                    className={`difficulty-btn ${difficulty === d ? "active" : ""}`}
+                    onClick={() => setDifficulty(d)}
+                    style={{ "--diff-color": DIFFICULTY_CONFIG[d].color } as React.CSSProperties}
+                  >
+                    {DIFFICULTY_CONFIG[d].icon}
+                    <span>{DIFFICULTY_CONFIG[d].label[language]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="setup-section">
+              <label className="setup-label">
+                {language === "fr" ? "Nombre de questions" : "Number of questions"}
+              </label>
+              <div className="count-row">
+                {[3, 5, 7, 10].map((n) => (
+                  <button
+                    key={n}
+                    className={`count-btn ${questionCount === n ? "active" : ""}`}
+                    onClick={() => setQuestionCount(n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button className="start-btn" onClick={handleStartQuiz}>
+              <Sparkles size={16} />
+              {language === "fr" ? "Générer le quiz" : "Generate Quiz"}
+            </button>
+          </div>
+        )}
+
+        {/* Loading */}
+        {state === "loading" && (
+          <div className="quiz-loading">
+            <Loader2 size={40} className="spin" />
+            <p>
+              {language === "fr"
+                ? "Génération des questions à partir de la documentation..."
+                : "Generating questions from documentation..."}
+            </p>
+          </div>
+        )}
+
+        {/* Playing */}
+        {state === "playing" && currentQuestion && (
+          <div className="quiz-playing">
+            {/* Progress bar */}
+            <div className="quiz-progress">
+              <div className="progress-bar">
+                <div
+                  className="progress-fill"
+                  style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+                />
+              </div>
+              <span className="progress-text">
+                {currentIndex + 1} / {questions.length}
+              </span>
+            </div>
+
+            {/* Question */}
+            <div className="question-card">
+              <div className="question-meta">
+                <span
+                  className="difficulty-badge"
+                  style={{ color: DIFFICULTY_CONFIG[difficulty].color }}
+                >
+                  {DIFFICULTY_CONFIG[difficulty].icon}
+                  {DIFFICULTY_CONFIG[difficulty].label[language]}
+                </span>
+                {currentQuestion.source_hint && (
+                  <span className="source-hint">{currentQuestion.source_hint}</span>
+                )}
+              </div>
+
+              <h3 className="question-text">{currentQuestion.question}</h3>
+
+              <div className="options-list">
+                {currentQuestion.options.map((option, i) => {
+                  const isAnswered = answers[currentIndex] !== null;
+                  const isSelected = answers[currentIndex] === i;
+                  const isCorrect = i === currentQuestion.correct_index;
+                  let optionClass = "option-btn";
+
+                  if (isAnswered) {
+                    if (isCorrect) optionClass += " correct";
+                    else if (isSelected && !isCorrect) optionClass += " wrong";
+                    else optionClass += " faded";
+                  }
+
+                  return (
+                    <button
+                      key={i}
+                      className={optionClass}
+                      onClick={() => handleAnswer(i)}
+                      disabled={isAnswered}
+                    >
+                      <span className="option-letter">
+                        {String.fromCharCode(65 + i)}
+                      </span>
+                      <span className="option-text">{option}</span>
+                      {isAnswered && isCorrect && <CheckCircle2 size={18} />}
+                      {isAnswered && isSelected && !isCorrect && <XCircle size={18} />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Explanation */}
+              {showExplanation && (
+                <div className={`explanation ${answers[currentIndex] === currentQuestion.correct_index ? "correct" : "wrong"}`}>
+                  <p>
+                    <strong>
+                      {answers[currentIndex] === currentQuestion.correct_index
+                        ? (language === "fr" ? "Correct !" : "Correct!")
+                        : (language === "fr" ? "Incorrect." : "Incorrect.")}
+                    </strong>{" "}
+                    {currentQuestion.explanation}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Navigation */}
+            <div className="quiz-nav">
+              <button
+                className="nav-btn"
+                onClick={handlePrev}
+                disabled={currentIndex === 0}
+              >
+                <ChevronLeft size={16} />
+                {language === "fr" ? "Précédent" : "Previous"}
+              </button>
+              <button
+                className="nav-btn primary"
+                onClick={handleNext}
+                disabled={answers[currentIndex] === null}
+              >
+                {currentIndex === questions.length - 1
+                  ? (language === "fr" ? "Voir les résultats" : "See Results")
+                  : (language === "fr" ? "Suivant" : "Next")}
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Review */}
+        {state === "review" && (
+          <div className="quiz-review">
+            <div className={`score-card ${passed ? "passed" : "failed"}`}>
+              <Trophy size={48} />
+              <h3 className="score-value">{scorePercent}%</h3>
+              <p className="score-detail">
+                {score} / {questions.length}{" "}
+                {language === "fr" ? "bonnes réponses" : "correct answers"}
+              </p>
+              <p className="score-verdict">
+                {passed
+                  ? (language === "fr" ? "Bravo ! Vous êtes sur la bonne voie pour le DP-600 !" : "Great job! You're on track for the DP-600!")
+                  : (language === "fr" ? "Continuez à réviser. Le seuil DP-600 est de 70%." : "Keep studying. The DP-600 passing score is 70%.")}
+              </p>
+            </div>
+
+            {/* Question review */}
+            <div className="review-list">
+              {questions.map((q, i) => {
+                const isCorrect = answers[i] === q.correct_index;
+                return (
+                  <div key={i} className={`review-item ${isCorrect ? "correct" : "wrong"}`}>
+                    <div className="review-header">
+                      <span className="review-icon">
+                        {isCorrect ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+                      </span>
+                      <span className="review-number">Q{i + 1}</span>
+                    </div>
+                    <p className="review-question">{q.question}</p>
+                    {!isCorrect && (
+                      <p className="review-correction">
+                        <strong>{language === "fr" ? "Réponse :" : "Answer:"}</strong>{" "}
+                        {q.options[q.correct_index]}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="review-actions">
+              <button className="nav-btn" onClick={handleReset}>
+                <RotateCcw size={16} />
+                {language === "fr" ? "Nouveau Quiz" : "New Quiz"}
+              </button>
+              <button className="nav-btn primary" onClick={onClose}>
+                {language === "fr" ? "Retour au chat" : "Back to Chat"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <style jsx>{`
+        .quiz-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 100;
+          background: rgba(0, 0, 0, 0.6);
+          backdrop-filter: blur(8px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          animation: fadeIn 0.3s var(--ease-out-expo) both;
+        }
+        .quiz-modal {
+          width: 100%;
+          max-width: 680px;
+          max-height: 90vh;
+          background: var(--bg-secondary);
+          border: 1px solid var(--border);
+          border-radius: 20px;
+          overflow-y: auto;
+          animation: slideInUp 0.35s var(--ease-out-expo) both;
+        }
+
+        /* Header */
+        .quiz-header {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          padding: 24px 24px 16px;
+          border-bottom: 1px solid var(--border);
+          background: linear-gradient(180deg, rgba(0, 190, 140, 0.06) 0%, transparent 100%);
+        }
+        .quiz-header-left {
+          display: flex;
+          gap: 12px;
+          color: var(--accent);
+        }
+        .quiz-header-left h2 {
+          font-size: 1.15rem;
+          font-weight: 700;
+          color: var(--text-primary);
+        }
+        .quiz-subtitle {
+          font-size: 0.78rem;
+          color: var(--text-secondary);
+          margin-top: 2px;
+        }
+        .quiz-close {
+          background: none;
+          border: 1px solid transparent;
+          color: var(--text-secondary);
+          cursor: pointer;
+          padding: 6px;
+          border-radius: 8px;
+          transition: all 0.2s;
+        }
+        .quiz-close:hover {
+          border-color: var(--border);
+          color: var(--text-primary);
+          background: var(--bg-tertiary);
+        }
+
+        /* Setup */
+        .quiz-setup {
+          padding: 24px;
+        }
+        .setup-section {
+          margin-bottom: 24px;
+        }
+        .setup-label {
+          font-size: 0.75rem;
+          font-weight: 600;
+          color: var(--text-secondary);
+          text-transform: uppercase;
+          letter-spacing: 0.8px;
+          margin-bottom: 10px;
+          display: block;
+        }
+        .topic-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+        .topic-btn {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 14px;
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          color: var(--text-primary);
+          font-size: 0.82rem;
+          cursor: pointer;
+          text-align: left;
+          transition: all 0.2s var(--ease-out-expo);
+        }
+        .topic-btn:hover {
+          border-color: var(--accent);
+          background: var(--accent-dim);
+        }
+        .topic-btn.active {
+          border-color: var(--accent);
+          background: var(--accent-dim);
+          color: var(--accent);
+          font-weight: 600;
+        }
+        .difficulty-row {
+          display: flex;
+          gap: 8px;
+        }
+        .difficulty-btn {
+          flex: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          padding: 10px;
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          color: var(--text-primary);
+          font-size: 0.82rem;
+          cursor: pointer;
+          transition: all 0.2s var(--ease-out-expo);
+        }
+        .difficulty-btn:hover,
+        .difficulty-btn.active {
+          border-color: var(--diff-color);
+          color: var(--diff-color);
+          background: rgba(0, 0, 0, 0.2);
+        }
+        .difficulty-btn.active {
+          font-weight: 600;
+        }
+        .count-row {
+          display: flex;
+          gap: 8px;
+        }
+        .count-btn {
+          width: 48px;
+          height: 40px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          background: var(--bg-tertiary);
+          color: var(--text-primary);
+          font-size: 0.9rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .count-btn:hover,
+        .count-btn.active {
+          border-color: var(--accent);
+          color: var(--accent);
+          background: var(--accent-dim);
+        }
+        .start-btn {
+          width: 100%;
+          padding: 14px;
+          background: var(--accent-gradient);
+          color: white;
+          border: none;
+          border-radius: 12px;
+          font-size: 1rem;
+          font-weight: 600;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          transition: transform 0.2s var(--ease-spring), box-shadow 0.2s;
+        }
+        .start-btn:hover {
+          transform: scale(1.02);
+          box-shadow: var(--accent-glow);
+        }
+
+        /* Loading */
+        .quiz-loading {
+          padding: 80px 24px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 16px;
+          color: var(--text-secondary);
+          font-size: 0.9rem;
+        }
+        .quiz-loading :global(.spin) {
+          color: var(--accent);
+          animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        /* Playing */
+        .quiz-playing {
+          padding: 24px;
+        }
+        .quiz-progress {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 20px;
+        }
+        .progress-bar {
+          flex: 1;
+          height: 6px;
+          background: var(--bg-tertiary);
+          border-radius: 3px;
+          overflow: hidden;
+        }
+        .progress-fill {
+          height: 100%;
+          background: var(--accent-gradient);
+          border-radius: 3px;
+          transition: width 0.4s var(--ease-out-expo);
+        }
+        .progress-text {
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: var(--text-secondary);
+          white-space: nowrap;
+        }
+
+        .question-card {
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border);
+          border-radius: 16px;
+          padding: 20px;
+        }
+        .question-meta {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+        .difficulty-badge {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 0.72rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+        .source-hint {
+          font-size: 0.7rem;
+          color: var(--text-secondary);
+          padding: 2px 8px;
+          background: var(--bg-secondary);
+          border-radius: 4px;
+        }
+        .question-text {
+          font-size: 1rem;
+          font-weight: 600;
+          line-height: 1.5;
+          margin-bottom: 16px;
+          color: var(--text-primary);
+        }
+        .options-list {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .option-btn {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 12px 16px;
+          background: var(--bg-secondary);
+          border: 1.5px solid var(--border);
+          border-radius: 12px;
+          color: var(--text-primary);
+          font-size: 0.9rem;
+          cursor: pointer;
+          text-align: left;
+          transition: all 0.2s var(--ease-out-expo);
+        }
+        .option-btn:hover:not(:disabled) {
+          border-color: var(--accent);
+          background: var(--accent-dim);
+          transform: translateX(4px);
+        }
+        .option-btn.correct {
+          border-color: var(--success);
+          background: rgba(34, 197, 94, 0.1);
+          color: var(--success);
+        }
+        .option-btn.wrong {
+          border-color: var(--error);
+          background: rgba(239, 68, 68, 0.1);
+          color: var(--error);
+        }
+        .option-btn.faded {
+          opacity: 0.4;
+        }
+        .option-btn:disabled {
+          cursor: default;
+        }
+        .option-letter {
+          width: 28px;
+          height: 28px;
+          min-width: 28px;
+          border-radius: 8px;
+          background: var(--bg-tertiary);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 700;
+          font-size: 0.8rem;
+        }
+        .option-btn.correct .option-letter {
+          background: var(--success);
+          color: white;
+        }
+        .option-btn.wrong .option-letter {
+          background: var(--error);
+          color: white;
+        }
+        .option-text {
+          flex: 1;
+          line-height: 1.4;
+        }
+
+        .explanation {
+          margin-top: 12px;
+          padding: 14px;
+          border-radius: 10px;
+          font-size: 0.85rem;
+          line-height: 1.5;
+          animation: fadeIn 0.3s var(--ease-out-expo) both;
+        }
+        .explanation.correct {
+          background: rgba(34, 197, 94, 0.08);
+          border: 1px solid rgba(34, 197, 94, 0.2);
+          color: var(--text-primary);
+        }
+        .explanation.correct strong {
+          color: var(--success);
+        }
+        .explanation.wrong {
+          background: rgba(239, 68, 68, 0.08);
+          border: 1px solid rgba(239, 68, 68, 0.2);
+          color: var(--text-primary);
+        }
+        .explanation.wrong strong {
+          color: var(--error);
+        }
+
+        /* Navigation */
+        .quiz-nav {
+          display: flex;
+          justify-content: space-between;
+          margin-top: 20px;
+          gap: 12px;
+        }
+        .nav-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 10px 18px;
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          color: var(--text-primary);
+          font-size: 0.85rem;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s var(--ease-out-expo);
+        }
+        .nav-btn:hover:not(:disabled) {
+          border-color: var(--accent);
+          background: var(--accent-dim);
+        }
+        .nav-btn:disabled {
+          opacity: 0.3;
+          cursor: not-allowed;
+        }
+        .nav-btn.primary {
+          background: var(--accent-gradient);
+          color: white;
+          border: none;
+        }
+        .nav-btn.primary:hover:not(:disabled) {
+          transform: scale(1.02);
+          box-shadow: var(--accent-glow);
+        }
+
+        /* Review */
+        .quiz-review {
+          padding: 24px;
+        }
+        .score-card {
+          text-align: center;
+          padding: 32px 24px;
+          background: var(--bg-tertiary);
+          border-radius: 16px;
+          margin-bottom: 24px;
+          border: 2px solid transparent;
+        }
+        .score-card.passed {
+          border-color: rgba(34, 197, 94, 0.3);
+          color: var(--success);
+        }
+        .score-card.failed {
+          border-color: rgba(239, 68, 68, 0.2);
+          color: var(--error);
+        }
+        .score-value {
+          font-size: 3rem;
+          font-weight: 800;
+          margin: 8px 0;
+        }
+        .score-detail {
+          font-size: 0.9rem;
+          color: var(--text-secondary);
+          margin-bottom: 8px;
+        }
+        .score-verdict {
+          font-size: 0.85rem;
+          color: var(--text-primary);
+          font-weight: 500;
+        }
+
+        .review-list {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-bottom: 20px;
+          max-height: 300px;
+          overflow-y: auto;
+        }
+        .review-item {
+          padding: 12px 16px;
+          background: var(--bg-tertiary);
+          border-radius: 10px;
+          border-left: 3px solid transparent;
+        }
+        .review-item.correct {
+          border-left-color: var(--success);
+        }
+        .review-item.wrong {
+          border-left-color: var(--error);
+        }
+        .review-header {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 4px;
+        }
+        .review-icon {
+          display: flex;
+        }
+        .review-item.correct .review-icon {
+          color: var(--success);
+        }
+        .review-item.wrong .review-icon {
+          color: var(--error);
+        }
+        .review-number {
+          font-size: 0.72rem;
+          font-weight: 700;
+          color: var(--text-secondary);
+        }
+        .review-question {
+          font-size: 0.82rem;
+          color: var(--text-primary);
+          line-height: 1.4;
+        }
+        .review-correction {
+          font-size: 0.78rem;
+          color: var(--text-secondary);
+          margin-top: 4px;
+        }
+        .review-correction strong {
+          color: var(--success);
+        }
+
+        .review-actions {
+          display: flex;
+          gap: 12px;
+          justify-content: center;
+        }
+
+        @media (max-width: 600px) {
+          .quiz-modal {
+            max-height: 100vh;
+            border-radius: 0;
+          }
+          .topic-grid {
+            grid-template-columns: 1fr;
+          }
+          .difficulty-row {
+            flex-direction: column;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}

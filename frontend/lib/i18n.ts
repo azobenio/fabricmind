@@ -69,15 +69,18 @@ const translations = {
     // Error
     "error.chat": "Sorry, an error occurred while processing your question. Please try again.",
 
+    // Quiz
+    "quiz.title": "DP-600 Quiz Mode",
+
     // Language
     "lang.switch": "FR",
   },
   fr: {
     // Welcome
     "welcome.title": "Posez vos questions sur Microsoft Fabric",
-    "welcome.subtitle": "Propulse par RAG avec des sources citees de la documentation officielle.",
-    "welcome.hint.enter": "Entree",
-    "welcome.hint.shift": "Maj+Entree",
+    "welcome.subtitle": "Propulsé par RAG avec des sources citées de la documentation officielle.",
+    "welcome.hint.enter": "Entrée",
+    "welcome.hint.shift": "Maj+Entrée",
     "welcome.hint.text": "pour envoyer,",
     "welcome.hint.newline": "nouvelle ligne",
 
@@ -89,51 +92,54 @@ const translations = {
 
     // Input
     "input.placeholder": "Posez une question sur Microsoft Fabric...",
-    "input.footer": "FabricMind peut faire des erreurs. Verifiez toujours avec la documentation officielle.",
+    "input.footer": "FabricMind peut faire des erreurs. Vérifiez toujours avec la documentation officielle.",
 
     // Loading states
     "loading.searching": "Recherche dans la documentation...",
     "loading.analyzing": "Analyse et classement des sources...",
-    "loading.waking": "Le serveur se reveille, patientez...",
+    "loading.waking": "Le serveur se réveille, patientez...",
 
     // Sources
     "sources.label": "Sources :",
     "sources.match": "pertinence",
 
     // Feedback
-    "feedback.ask": "Cela vous a aide ?",
+    "feedback.ask": "Cela vous a aidé ?",
     "feedback.thanks": "Merci pour votre retour !",
 
     // Follow-up
-    "followup.label": "Questions associees",
+    "followup.label": "Questions associées",
 
     // History
     "history.title": "Historique",
     "history.empty": "Aucune conversation",
     "history.search": "Rechercher dans les conversations...",
-    "history.noResults": "Aucun resultat",
+    "history.noResults": "Aucun résultat",
 
     // Sidebar
     "sidebar.newChat": "Nouvelle Discussion",
 
     // Banners
-    "banner.waking": "Demarrage du serveur... Cela peut prendre jusqu'a 50 secondes lors de la premiere visite.",
-    "banner.error": "Le serveur est inaccessible. Veuillez rafraichir la page ou reessayer plus tard.",
-    "banner.beta": "FabricMind est en beta — vos retours nous aident a nous ameliorer !",
+    "banner.waking": "Démarrage du serveur... Cela peut prendre jusqu'à 50 secondes lors de la première visite.",
+    "banner.error": "Le serveur est inaccessible. Veuillez rafraîchir la page ou réessayer plus tard.",
+    "banner.beta": "FabricMind est en bêta — vos retours nous aident à nous améliorer !",
     "banner.feedback": "Donner un Avis",
 
     // Export
     "export.copy": "Copier",
-    "export.copied": "Copie !",
+    "export.copied": "Copié !",
     "export.download": "Exporter",
 
     // Voice
     "voice.start": "Saisie vocale",
-    "voice.listening": "Ecoute en cours...",
-    "voice.unsupported": "La saisie vocale n'est pas supportee par ce navigateur",
+    "voice.listening": "Écoute en cours...",
+    "voice.unsupported": "La saisie vocale n'est pas supportée par ce navigateur",
 
     // Error
-    "error.chat": "Desole, une erreur est survenue lors du traitement de votre question. Veuillez reessayer.",
+    "error.chat": "Désolé, une erreur est survenue lors du traitement de votre question. Veuillez réessayer.",
+
+    // Quiz
+    "quiz.title": "Mode Quiz DP-600",
 
     // Language
     "lang.switch": "EN",
