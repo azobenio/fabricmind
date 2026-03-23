@@ -387,11 +387,7 @@ export default function Home() {
         .sidebar-header {
           padding: 20px;
           border-bottom: 1px solid var(--border);
-          background: linear-gradient(
-            180deg,
-            rgba(0, 190, 140, 0.05) 0%,
-            transparent 100%
-          );
+          background: transparent;
         }
 
         .logo-row {
