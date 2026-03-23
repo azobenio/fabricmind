@@ -30,7 +30,7 @@ interface Line {
   stream: boolean;
 }
 
-const COLORS = ["#00be8c", "#32e69c", "#26c6da", "#64ffda", "#00897b"];
+const COLORS = ["#ffffff", "#e0fff6", "#d0f0ff", "#ffffff", "#c8ffe4"];
 
 function sr(seed: number) {
   const x = Math.sin(seed * 9301 + 49297) * 49297;
@@ -46,7 +46,7 @@ export function ConstellationBackground() {
         id: i,
         x: sr(i * 7 + 1) * 100,
         y: sr(i * 13 + 3) * 100,
-        size: 3 + sr(i * 9) * 4,
+        size: 4 + sr(i * 9) * 6,
         color: COLORS[Math.floor(sr(i * 17 + 7) * COLORS.length)],
         delay: sr(i * 23 + 11) * 8,
         duration: 4 + sr(i * 29 + 13) * 6,
@@ -138,14 +138,14 @@ export function ConstellationBackground() {
         }
 
         .connect-line {
-          stroke: rgba(0, 190, 140, 0.15);
-          stroke-width: 0.15;
+          stroke: rgba(255, 255, 255, 0.2);
+          stroke-width: 0.2;
           animation: lineFade 5s ease-in-out infinite alternate;
         }
 
         .stream-line {
-          stroke: rgba(38, 198, 218, 0.25);
-          stroke-width: 0.12;
+          stroke: rgba(255, 255, 255, 0.3);
+          stroke-width: 0.15;
           stroke-dasharray: 1 1.5;
           animation: streamMove 3s linear infinite;
         }
@@ -157,21 +157,11 @@ export function ConstellationBackground() {
           transform: translate(-50%, -50%);
           background: var(--dot-color);
           box-shadow:
-            0 0 6px var(--dot-color),
-            0 0 20px color-mix(in srgb, var(--dot-color) 40%, transparent),
-            0 0 40px color-mix(in srgb, var(--dot-color) 15%, transparent);
+            0 0 8px rgba(255, 255, 255, 0.8),
+            0 0 20px rgba(0, 190, 140, 0.5),
+            0 0 50px rgba(0, 190, 140, 0.2);
           animation: drift 6s ease-in-out infinite alternate;
           will-change: transform, opacity;
-        }
-
-        /* Fallback glow for browsers without color-mix */
-        @supports not (color: color-mix(in srgb, red, blue)) {
-          .c-dot {
-            box-shadow:
-              0 0 6px var(--dot-color),
-              0 0 20px rgba(0, 190, 140, 0.3),
-              0 0 40px rgba(0, 190, 140, 0.1);
-          }
         }
 
         /* ── Ambient glows ── */
@@ -184,26 +174,26 @@ export function ConstellationBackground() {
         }
 
         .g1 {
-          width: 400px;
-          height: 400px;
-          background: rgba(0, 190, 140, 0.07);
+          width: 500px;
+          height: 500px;
+          background: rgba(0, 190, 140, 0.15);
           top: 5%;
           right: 10%;
         }
 
         .g2 {
-          width: 350px;
-          height: 350px;
-          background: rgba(38, 198, 218, 0.06);
+          width: 450px;
+          height: 450px;
+          background: rgba(38, 198, 218, 0.12);
           bottom: 15%;
           left: 5%;
           animation-delay: -8s;
         }
 
         .g3 {
-          width: 300px;
-          height: 300px;
-          background: rgba(100, 255, 218, 0.05);
+          width: 400px;
+          height: 400px;
+          background: rgba(100, 255, 218, 0.1);
           top: 45%;
           left: 40%;
           animation-delay: -14s;

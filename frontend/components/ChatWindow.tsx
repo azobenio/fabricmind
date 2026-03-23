@@ -595,7 +595,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           align-items: center;
           gap: 12px;
           padding: 14px 16px;
-          background: var(--bg-secondary);
+          background: var(--glass-bg);
           border: 1px solid var(--border);
           border-radius: 14px;
           color: var(--text-primary);
@@ -751,7 +751,9 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           display: flex;
           align-items: flex-end;
           gap: 8px;
-          background: var(--bg-secondary);
+          background: var(--glass-bg);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
           border: 1.5px solid var(--border);
           border-radius: 16px;
           padding: 8px 12px;
