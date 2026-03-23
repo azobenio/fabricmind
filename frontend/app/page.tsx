@@ -374,9 +374,9 @@ export default function Home() {
         .sidebar {
           width: 300px;
           min-width: 300px;
-          background: color-mix(in srgb, var(--bg-secondary) 92%, transparent);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
+          background: var(--sidebar-bg);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
           border-right: 1px solid var(--border);
           display: flex;
           flex-direction: column;
@@ -530,9 +530,9 @@ export default function Home() {
           flex-direction: column;
           position: relative;
           overflow: hidden;
-          background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
+          background: var(--chat-bg);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
         }
 
         .sidebar-toggle {
