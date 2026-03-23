@@ -375,8 +375,6 @@ export default function Home() {
           width: 300px;
           min-width: 300px;
           background: var(--sidebar-bg);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
           border-right: 1px solid var(--border);
           display: flex;
           flex-direction: column;
@@ -527,8 +525,6 @@ export default function Home() {
           position: relative;
           overflow: hidden;
           background: var(--chat-bg);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
         }
 
         .sidebar-toggle {
