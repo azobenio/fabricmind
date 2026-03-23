@@ -26,6 +26,7 @@ export default function Home() {
   const [showSettings, setShowSettings] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
+  const [quizCertification, setQuizCertification] = useState<"DP-600" | "DP-700">("DP-600");
   const { t } = useLanguage();
 
   // Warm up the API on first load
@@ -179,11 +180,19 @@ export default function Home() {
             </button>
             <button
               className="quiz-launch-btn"
-              onClick={() => setShowQuiz(true)}
+              onClick={() => { setQuizCertification("DP-600"); setShowQuiz(true); }}
             >
               <GraduationCap size={16} />
-              <span>{t("quiz.title")}</span>
-              <span className="quiz-badge">DP-600</span>
+              <span>{t("quiz.dp600")}</span>
+              <span className="quiz-badge dp600">DP-600</span>
+            </button>
+            <button
+              className="quiz-launch-btn dp700"
+              onClick={() => { setQuizCertification("DP-700"); setShowQuiz(true); }}
+            >
+              <GraduationCap size={16} />
+              <span>{t("quiz.dp700")}</span>
+              <span className="quiz-badge dp700">DP-700</span>
             </button>
             <InstallButton />
           </div>
@@ -220,7 +229,7 @@ export default function Home() {
       {/* Modals */}
       <SettingsPanel open={showSettings} onClose={() => setShowSettings(false)} />
       <AnalyticsPanel open={showAnalytics} onClose={() => setShowAnalytics(false)} />
-      <QuizMode open={showQuiz} onClose={() => setShowQuiz(false)} />
+      <QuizMode open={showQuiz} onClose={() => setShowQuiz(false)} initialCertification={quizCertification} />
 
       <style jsx>{`
         .app-layout {
@@ -453,6 +462,14 @@ export default function Home() {
         .quiz-launch-btn:active {
           transform: scale(0.98);
         }
+        .quiz-launch-btn.dp700 {
+          border-color: #6366f1;
+          color: #6366f1;
+          margin-top: 4px;
+        }
+        .quiz-launch-btn.dp700:hover {
+          background: rgba(99, 102, 241, 0.1);
+        }
         .quiz-badge {
           font-size: 0.6rem;
           font-weight: 800;
@@ -461,6 +478,9 @@ export default function Home() {
           color: white;
           border-radius: 4px;
           letter-spacing: 0.5px;
+        }
+        .quiz-badge.dp700 {
+          background: #6366f1;
         }
 
         .toolbar-row {

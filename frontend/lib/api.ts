@@ -185,7 +185,7 @@ export async function getCategories(): Promise<Category[]> {
   }
 }
 
-// ---------- Quiz (DP-600) ----------
+// ---------- Quiz (DP-600 / DP-700) ----------
 
 export interface QuizQuestion {
   id: number;
@@ -204,6 +204,7 @@ export async function generateQuiz(
     count?: number;
     difficulty?: string;
     language?: string;
+    certification?: string;
   }
 ): Promise<QuizQuestion[]> {
   const resp = await fetch(`${API_URL}/quiz/generate`, {
@@ -215,6 +216,7 @@ export async function generateQuiz(
       count: options?.count || 5,
       difficulty: options?.difficulty || "intermediate",
       language: options?.language || "en",
+      certification: options?.certification || "DP-600",
     }),
   });
   if (!resp.ok) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { generateQuiz, QuizQuestion, trackEvent } from "@/lib/api";
 import { saveQuizScore, getQuizStats, QuizStats } from "@/lib/storage";
 import { useLanguage } from "@/lib/i18n";
@@ -20,15 +20,24 @@ import {
   Brain,
 } from "lucide-react";
 
+type Certification = "DP-600" | "DP-700";
+
 interface Props {
   open: boolean;
   onClose: () => void;
+  initialCertification?: Certification;
 }
 
 type QuizState = "setup" | "loading" | "playing" | "review";
 type Difficulty = "beginner" | "intermediate" | "advanced";
 
-const TOPICS = [
+interface TopicItem {
+  key: string;
+  label: { en: string; fr: string };
+  icon: string;
+}
+
+const DP600_TOPICS: TopicItem[] = [
   { key: "lakehouse", label: { en: "Lakehouse & Delta Tables", fr: "Lakehouse et tables Delta" }, icon: "database" },
   { key: "pipelines", label: { en: "Data Pipelines & Dataflows", fr: "Pipelines de données et Dataflows" }, icon: "workflow" },
   { key: "warehouse", label: { en: "Data Warehouse & T-SQL", fr: "Data Warehouse et T-SQL" }, icon: "database" },
@@ -39,16 +48,58 @@ const TOPICS = [
   { key: "power-bi", label: { en: "Power BI & Semantic Models", fr: "Power BI et modèles sémantiques" }, icon: "sparkles" },
 ];
 
+const DP700_TOPICS: TopicItem[] = [
+  { key: "ingestion", label: { en: "Data Ingestion & Copy Activity", fr: "Ingestion de données et Copy Activity" }, icon: "workflow" },
+  { key: "transformation", label: { en: "Data Transformation & Dataflows Gen2", fr: "Transformation de données et Dataflows Gen2" }, icon: "zap" },
+  { key: "lakehouse-eng", label: { en: "Lakehouse & Delta Optimization", fr: "Lakehouse et optimisation Delta" }, icon: "database" },
+  { key: "warehouse-eng", label: { en: "Data Warehouse & Schemas", fr: "Data Warehouse et schémas" }, icon: "database" },
+  { key: "spark", label: { en: "Spark Notebooks & PySpark", fr: "Notebooks Spark et PySpark" }, icon: "sparkles" },
+  { key: "orchestration", label: { en: "Pipeline Orchestration & Scheduling", fr: "Orchestration de pipelines et planification" }, icon: "workflow" },
+  { key: "onelake-shortcuts", label: { en: "OneLake & Shortcuts", fr: "OneLake et raccourcis" }, icon: "brain" },
+  { key: "realtime-eng", label: { en: "Real-Time Analytics & Eventstream", fr: "Analytique temps réel et Eventstream" }, icon: "zap" },
+  { key: "monitoring", label: { en: "Monitoring & Optimization", fr: "Monitoring et optimisation" }, icon: "target" },
+  { key: "security-eng", label: { en: "Security, RLS & Governance", fr: "Sécurité, RLS et gouvernance" }, icon: "target" },
+];
+
+const CERT_CONFIG: Record<Certification, {
+  label: { en: string; fr: string };
+  subtitle: { en: string; fr: string };
+  topics: TopicItem[];
+  color: string;
+}> = {
+  "DP-600": {
+    label: { en: "DP-600", fr: "DP-600" },
+    subtitle: {
+      en: "Fabric Analytics Engineer Associate",
+      fr: "Fabric Analytics Engineer Associate",
+    },
+    topics: DP600_TOPICS,
+    color: "#00be8c",
+  },
+  "DP-700": {
+    label: { en: "DP-700", fr: "DP-700" },
+    subtitle: {
+      en: "Fabric Data Engineer Associate",
+      fr: "Fabric Data Engineer Associate",
+    },
+    topics: DP700_TOPICS,
+    color: "#6366f1",
+  },
+};
+
+const ALL_TOPICS = [...DP600_TOPICS, ...DP700_TOPICS];
+
 const DIFFICULTY_CONFIG: Record<Difficulty, { label: { en: string; fr: string }; color: string; icon: React.ReactNode }> = {
   beginner: { label: { en: "Beginner", fr: "Débutant" }, color: "#22c55e", icon: <Target size={16} /> },
   intermediate: { label: { en: "Intermediate", fr: "Intermédiaire" }, color: "#f59e0b", icon: <Zap size={16} /> },
   advanced: { label: { en: "Advanced", fr: "Avancé" }, color: "#ef4444", icon: <Brain size={16} /> },
 };
 
-export function QuizMode({ open, onClose }: Props) {
+export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Props) {
   const { language, t } = useLanguage();
   const [state, setState] = useState<QuizState>("setup");
-  const [selectedTopic, setSelectedTopic] = useState<string>("lakehouse");
+  const [certification, setCertification] = useState<Certification>(initialCertification);
+  const [selectedTopic, setSelectedTopic] = useState<string>(CERT_CONFIG[initialCertification].topics[0].key);
   const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
   const [questionCount, setQuestionCount] = useState(5);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -65,21 +116,33 @@ export function QuizMode({ open, onClose }: Props) {
     0
   );
 
+  // Sync certification when modal opens with a different initial value
+  useEffect(() => {
+    if (open) {
+      setCertification(initialCertification);
+      setSelectedTopic(CERT_CONFIG[initialCertification].topics[0].key);
+    }
+  }, [open, initialCertification]);
+
+  const certConfig = CERT_CONFIG[certification];
+  const topics = certConfig.topics;
+
   const handleStartQuiz = useCallback(async () => {
     setState("loading");
     setError("");
 
-    const topic = TOPICS.find((t) => t.key === selectedTopic);
+    const topic = topics.find((t) => t.key === selectedTopic);
     const topicLabel = topic?.label[language] || selectedTopic;
 
     try {
-      trackEvent("quiz_start", { category: selectedTopic, language, metadata: { difficulty } });
+      trackEvent("quiz_start", { category: selectedTopic, language, metadata: { difficulty, certification } });
 
       const result = await generateQuiz(topicLabel, {
         category: selectedTopic,
         count: questionCount,
         difficulty,
         language,
+        certification,
       });
 
       if (result.length === 0) {
@@ -103,7 +166,7 @@ export function QuizMode({ open, onClose }: Props) {
         : `Generation error: ${msg}. Check that the server is running.`);
       setState("setup");
     }
-  }, [selectedTopic, difficulty, questionCount, language]);
+  }, [selectedTopic, difficulty, questionCount, language, certification, topics]);
 
   const handleAnswer = (optionIndex: number) => {
     if (answers[currentIndex] !== null) return; // Already answered
@@ -122,10 +185,9 @@ export function QuizMode({ open, onClose }: Props) {
       trackEvent("quiz_complete", {
         category: selectedTopic,
         language,
-        metadata: { score, total: questions.length, difficulty },
+        metadata: { score, total: questions.length, difficulty, certification },
       });
       // Save score to localStorage
-      const topicObj = TOPICS.find((t) => t.key === selectedTopic);
       saveQuizScore({
         topic: selectedTopic,
         difficulty,
@@ -133,6 +195,7 @@ export function QuizMode({ open, onClose }: Props) {
         total: questions.length,
         percent,
         passed: percent >= 70,
+        certification,
       });
       setStats(getQuizStats());
       setState("review");
@@ -167,11 +230,9 @@ export function QuizMode({ open, onClose }: Props) {
           <div className="quiz-header-left">
             <GraduationCap size={20} />
             <div>
-              <h2>{language === "fr" ? "Mode Quiz DP-600" : "DP-600 Quiz Mode"}</h2>
+              <h2>{language === "fr" ? `Mode Quiz ${certification}` : `${certification} Quiz Mode`}</h2>
               <p className="quiz-subtitle">
-                {language === "fr"
-                  ? "Entraînez-vous pour la certification Microsoft Fabric Analytics Engineer"
-                  : "Practice for Microsoft Fabric Analytics Engineer certification"}
+                {certConfig.subtitle[language]}
               </p>
             </div>
           </div>
@@ -220,7 +281,7 @@ export function QuizMode({ open, onClose }: Props) {
                   {language === "fr" ? "Progression par domaine" : "Progress by domain"}
                 </h4>
                 {Object.entries(stats.byTopic).map(([topic, data]) => {
-                  const topicObj = TOPICS.find((t) => t.key === topic);
+                  const topicObj = ALL_TOPICS.find((t) => t.key === topic);
                   return (
                     <div key={topic} className="topic-row">
                       <span className="topic-name">
@@ -290,10 +351,34 @@ export function QuizMode({ open, onClose }: Props) {
             )}
             <div className="setup-section">
               <label className="setup-label">
+                {language === "fr" ? "Certification" : "Certification"}
+              </label>
+              <div className="cert-row">
+                {(Object.keys(CERT_CONFIG) as Certification[]).map((cert) => (
+                  <button
+                    key={cert}
+                    className={`cert-btn ${certification === cert ? "active" : ""}`}
+                    style={{ "--cert-color": CERT_CONFIG[cert].color } as React.CSSProperties}
+                    onClick={() => {
+                      setCertification(cert);
+                      setSelectedTopic(CERT_CONFIG[cert].topics[0].key);
+                    }}
+                  >
+                    <GraduationCap size={14} />
+                    <div className="cert-btn-text">
+                      <span className="cert-btn-name">{cert}</span>
+                      <span className="cert-btn-desc">{CERT_CONFIG[cert].subtitle[language]}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="setup-section">
+              <label className="setup-label">
                 {language === "fr" ? "Sujet" : "Topic"}
               </label>
               <div className="topic-grid">
-                {TOPICS.map((topic) => (
+                {topics.map((topic) => (
                   <button
                     key={topic.key}
                     className={`topic-btn ${selectedTopic === topic.key ? "active" : ""}`}
@@ -481,8 +566,8 @@ export function QuizMode({ open, onClose }: Props) {
               </p>
               <p className="score-verdict">
                 {passed
-                  ? (language === "fr" ? "Bravo ! Vous êtes sur la bonne voie pour le DP-600 !" : "Great job! You're on track for the DP-600!")
-                  : (language === "fr" ? "Continuez à réviser. Le seuil DP-600 est de 70%." : "Keep studying. The DP-600 passing score is 70%.")}
+                  ? (language === "fr" ? `Bravo ! Vous êtes sur la bonne voie pour le ${certification} !` : `Great job! You're on track for the ${certification}!`)
+                  : (language === "fr" ? `Continuez à réviser. Le seuil ${certification} est de 70%.` : `Keep studying. The ${certification} passing score is 70%.`)}
               </p>
             </div>
 
@@ -554,7 +639,6 @@ export function QuizMode({ open, onClose }: Props) {
           justify-content: space-between;
           padding: 24px 24px 16px;
           border-bottom: 1px solid var(--border);
-          background: linear-gradient(180deg, rgba(0, 190, 140, 0.06) 0%, transparent 100%);
         }
         .quiz-header-left {
           display: flex;
@@ -747,6 +831,53 @@ export function QuizMode({ open, onClose }: Props) {
           font-size: 0.82rem;
           line-height: 1.5;
           animation: fadeIn 0.3s var(--ease-out-expo) both;
+        }
+
+        /* Certification selector */
+        .cert-row {
+          display: flex;
+          gap: 8px;
+        }
+        .cert-btn {
+          flex: 1;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 14px;
+          background: var(--bg-tertiary);
+          border: 1.5px solid var(--border);
+          border-radius: 12px;
+          color: var(--text-primary);
+          cursor: pointer;
+          text-align: left;
+          transition: all 0.2s var(--ease-out-expo);
+        }
+        .cert-btn:hover {
+          border-color: var(--cert-color);
+          background: rgba(0, 0, 0, 0.15);
+        }
+        .cert-btn.active {
+          border-color: var(--cert-color);
+          background: rgba(0, 0, 0, 0.2);
+          box-shadow: 0 0 0 1px var(--cert-color);
+        }
+        .cert-btn.active .cert-btn-name {
+          color: var(--cert-color);
+        }
+        .cert-btn-text {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .cert-btn-name {
+          font-size: 0.9rem;
+          font-weight: 700;
+          letter-spacing: 0.3px;
+        }
+        .cert-btn-desc {
+          font-size: 0.68rem;
+          color: var(--text-secondary);
+          line-height: 1.3;
         }
 
         /* Setup */

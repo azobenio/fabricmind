@@ -1,4 +1,4 @@
-"""FabricMind — Quiz endpoint for DP-600 exam preparation."""
+"""FabricMind — Quiz endpoint for DP-600 / DP-700 exam preparation."""
 
 import json
 
@@ -45,6 +45,7 @@ async def generate_quiz(request: QuizRequest):
         count=request.count,
         difficulty=request.difficulty,
         language=request.language,
+        certification=request.certification,
     )
 
     return questions

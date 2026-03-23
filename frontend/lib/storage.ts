@@ -282,6 +282,7 @@ export interface QuizScore {
   percent: number;
   passed: boolean;
   date: string;
+  certification?: string;
 }
 
 export interface QuizStats {

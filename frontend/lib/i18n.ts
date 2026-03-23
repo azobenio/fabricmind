@@ -70,7 +70,9 @@ const translations = {
     "error.chat": "Sorry, an error occurred while processing your question. Please try again.",
 
     // Quiz
-    "quiz.title": "DP-600 Quiz Mode",
+    "quiz.title": "Quiz Mode",
+    "quiz.dp600": "Quiz Mode",
+    "quiz.dp700": "Quiz Mode",
 
     // Language
     "lang.switch": "FR",
@@ -139,7 +141,9 @@ const translations = {
     "error.chat": "Désolé, une erreur est survenue lors du traitement de votre question. Veuillez réessayer.",
 
     // Quiz
-    "quiz.title": "Mode Quiz DP-600",
+    "quiz.title": "Mode Quiz",
+    "quiz.dp600": "Mode Quiz",
+    "quiz.dp700": "Mode Quiz",
 
     // Language
     "lang.switch": "EN",

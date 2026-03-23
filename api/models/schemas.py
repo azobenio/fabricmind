@@ -59,7 +59,7 @@ class GlobalAnalyticsResponse(BaseModel):
     top_languages: list[dict] = []
 
 
-# ---------- Quiz (DP-600) ----------
+# ---------- Quiz (DP-600 / DP-700) ----------
 
 class QuizRequest(BaseModel):
     topic: str = Field(..., min_length=1, max_length=500)
@@ -67,6 +67,7 @@ class QuizRequest(BaseModel):
     count: int = Field(default=5, ge=1, le=10)
     difficulty: str = Field(default="intermediate", pattern="^(beginner|intermediate|advanced)$")
     language: str = Field(default="en", pattern="^(en|fr)$")
+    certification: str = Field(default="DP-600", pattern="^(DP-600|DP-700)$")
 
 
 class QuizQuestion(BaseModel):

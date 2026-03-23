@@ -103,7 +103,22 @@ def parse_answer_and_suggestions(raw: str) -> tuple[str, list[str]]:
     return answer, suggestions
 
 
-QUIZ_PROMPT = """You are a Microsoft Fabric certification exam question writer for the DP-600 exam.
+CERTIFICATION_INFO = {
+    "DP-600": {
+        "name": "DP-600",
+        "title": "Microsoft Fabric Analytics Engineer Associate",
+        "focus": "analytics engineering, semantic models, Power BI integration, data modeling, DAX, and report optimization",
+    },
+    "DP-700": {
+        "name": "DP-700",
+        "title": "Microsoft Fabric Data Engineer Associate",
+        "focus": "data ingestion, transformation, lakehouse architecture, Spark notebooks, data pipelines, data warehousing, orchestration, and real-time analytics",
+    },
+}
+
+QUIZ_PROMPT = """You are a Microsoft Fabric certification exam question writer for the {certification} exam ({cert_title}).
+
+This certification focuses on: {cert_focus}.
 
 Based on the provided documentation context, generate exactly {count} multiple-choice questions.
 
@@ -111,6 +126,7 @@ Rules:
 - Each question must have exactly 4 options (A, B, C, D)
 - Only ONE option is correct
 - Questions should test practical understanding, not just memorization
+- Questions must be relevant to the {certification} exam scope
 - Difficulty level: {difficulty}
 - Language: {language_name}
 - Include a brief explanation for the correct answer
@@ -138,12 +154,18 @@ async def generate_quiz_questions(
     count: int = 5,
     difficulty: str = "intermediate",
     language: str = "en",
+    certification: str = "DP-600",
 ) -> list[dict]:
-    """Generate DP-600 quiz questions from RAG context."""
+    """Generate certification quiz questions from RAG context."""
     context = build_context(chunks)
     language_name = "French" if language == "fr" else "English"
 
+    cert_info = CERTIFICATION_INFO.get(certification, CERTIFICATION_INFO["DP-600"])
+
     system = QUIZ_PROMPT.format(
+        certification=cert_info["name"],
+        cert_title=cert_info["title"],
+        cert_focus=cert_info["focus"],
         count=count,
         difficulty=difficulty,
         language_name=language_name,
@@ -155,7 +177,7 @@ async def generate_quiz_questions(
 
 ---
 
-Topic for quiz questions: {topic}
+Topic for {certification} quiz questions: {topic}
 
 Generate {count} {difficulty}-level multiple-choice questions in {language_name}."""
 
