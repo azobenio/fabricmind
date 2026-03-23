@@ -3,9 +3,9 @@
 import { useMemo } from "react";
 
 /**
- * ConstellationBackground — CSS-based animated constellation
+ * ConstellationBackground — CSS-animated constellation background
  * using FabricMind logo palette (teal/cyan/green).
- * Pure CSS animations = zero JS overhead, GPU-accelerated.
+ * Pure CSS animations = GPU-accelerated, zero JS frame loop.
  */
 
 interface Dot {
@@ -16,7 +16,8 @@ interface Dot {
   color: string;
   delay: number;
   duration: number;
-  type: "dot" | "hex" | "tri";
+  driftX: number;
+  driftY: number;
 }
 
 interface Line {
@@ -26,50 +27,50 @@ interface Line {
   x2: number;
   y2: number;
   delay: number;
+  stream: boolean;
 }
 
 const COLORS = ["#00be8c", "#32e69c", "#26c6da", "#64ffda", "#00897b"];
 
-function seededRandom(seed: number) {
+function sr(seed: number) {
   const x = Math.sin(seed * 9301 + 49297) * 49297;
   return x - Math.floor(x);
 }
 
 export function ConstellationBackground() {
   const { dots, lines } = useMemo(() => {
-    const dotCount = 45;
     const dots: Dot[] = [];
 
-    for (let i = 0; i < dotCount; i++) {
-      const r = seededRandom;
+    for (let i = 0; i < 50; i++) {
       dots.push({
         id: i,
-        x: r(i * 7 + 1) * 100,
-        y: r(i * 13 + 3) * 100,
-        size: r(i * 3 + 5) < 0.12 ? 4 + r(i * 11) * 3 : 1.5 + r(i * 9) * 2,
-        color: COLORS[Math.floor(r(i * 17 + 7) * COLORS.length)],
-        delay: r(i * 23 + 11) * 6,
-        duration: 3 + r(i * 29 + 13) * 4,
-        type: r(i * 31) < 0.12 ? "hex" : r(i * 37) < 0.1 ? "tri" : "dot",
+        x: sr(i * 7 + 1) * 100,
+        y: sr(i * 13 + 3) * 100,
+        size: 3 + sr(i * 9) * 4,
+        color: COLORS[Math.floor(sr(i * 17 + 7) * COLORS.length)],
+        delay: sr(i * 23 + 11) * 8,
+        duration: 4 + sr(i * 29 + 13) * 6,
+        driftX: (sr(i * 31 + 2) - 0.5) * 30,
+        driftY: (sr(i * 37 + 4) - 0.5) * 20,
       });
     }
 
-    // Create connections between nearby dots
     const lines: Line[] = [];
-    let lineId = 0;
-    for (let i = 0; i < dots.length; i++) {
-      for (let j = i + 1; j < dots.length; j++) {
+    let lid = 0;
+    for (let i = 0; i < dots.length && lid < 35; i++) {
+      for (let j = i + 1; j < dots.length && lid < 35; j++) {
         const dx = dots[i].x - dots[j].x;
         const dy = dots[i].y - dots[j].y;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 22 && lineId < 40) {
+        if (dist < 20) {
           lines.push({
-            id: lineId++,
+            id: lid++,
             x1: dots[i].x,
             y1: dots[i].y,
             x2: dots[j].x,
             y2: dots[j].y,
-            delay: seededRandom(i * 41 + j * 43) * 5,
+            delay: sr(i * 41 + j * 43) * 5,
+            stream: lid % 3 === 0,
           });
         }
       }
@@ -79,227 +80,172 @@ export function ConstellationBackground() {
   }, []);
 
   return (
-    <div className="constellation-bg" aria-hidden="true">
-      <svg
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className="constellation-svg"
-      >
-        {/* Connection lines */}
-        {lines.map((l) => (
-          <line
-            key={`l${l.id}`}
-            x1={l.x1}
-            y1={l.y1}
-            x2={l.x2}
-            y2={l.y2}
-            stroke="rgba(0,190,140,0.12)"
-            strokeWidth="0.08"
-            className="constellation-line"
-            style={{ animationDelay: `${l.delay}s` }}
+    <>
+      <div className="constellation-wrap" aria-hidden="true">
+        {/* SVG lines layer */}
+        <svg className="constellation-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+          {lines.map((l) => (
+            <line
+              key={l.id}
+              x1={l.x1} y1={l.y1}
+              x2={l.x2} y2={l.y2}
+              className={l.stream ? "stream-line" : "connect-line"}
+              style={{ animationDelay: `${l.delay}s` }}
+            />
+          ))}
+        </svg>
+
+        {/* Dots layer */}
+        {dots.map((d) => (
+          <div
+            key={d.id}
+            className="c-dot"
+            style={{
+              left: `${d.x}%`,
+              top: `${d.y}%`,
+              width: d.size,
+              height: d.size,
+              ["--dot-color" as string]: d.color,
+              ["--drift-x" as string]: `${d.driftX}px`,
+              ["--drift-y" as string]: `${d.driftY}px`,
+              animationDelay: `${d.delay}s`,
+              animationDuration: `${d.duration}s`,
+            }}
           />
         ))}
 
-        {/* Data stream lines (dashed, animated) */}
-        {lines.filter((_, i) => i % 3 === 0).map((l) => (
-          <line
-            key={`ds${l.id}`}
-            x1={l.x1}
-            y1={l.y1}
-            x2={l.x2}
-            y2={l.y2}
-            stroke="rgba(38,198,218,0.2)"
-            strokeWidth="0.06"
-            strokeDasharray="0.5 0.8"
-            className="data-stream"
-            style={{ animationDelay: `${l.delay * 0.7}s` }}
-          />
-        ))}
-      </svg>
-
-      {/* Floating dots */}
-      {dots.map((d) => (
-        <div
-          key={d.id}
-          className={`constellation-dot dot-${d.type}`}
-          style={{
-            left: `${d.x}%`,
-            top: `${d.y}%`,
-            width: d.size,
-            height: d.size,
-            backgroundColor: d.type === "dot" ? d.color : "transparent",
-            borderColor: d.color,
-            boxShadow: `0 0 ${d.size * 3}px ${d.color}40, 0 0 ${d.size * 6}px ${d.color}15`,
-            animationDelay: `${d.delay}s`,
-            animationDuration: `${d.duration}s`,
-          }}
-        />
-      ))}
-
-      {/* Ambient glow spots */}
-      <div className="glow-spot glow-1" />
-      <div className="glow-spot glow-2" />
-      <div className="glow-spot glow-3" />
+        {/* Large ambient glow blobs */}
+        <div className="glow g1" />
+        <div className="glow g2" />
+        <div className="glow g3" />
+      </div>
 
       <style jsx>{`
-        .constellation-bg {
+        .constellation-wrap {
           position: fixed;
           inset: 0;
           z-index: 0;
           pointer-events: none;
           overflow: hidden;
-          opacity: 0.65;
         }
 
-        .constellation-svg {
+        /* ── SVG Lines ── */
+        .constellation-lines {
           position: absolute;
           inset: 0;
           width: 100%;
           height: 100%;
         }
 
-        /* ── Nodes ── */
-        .constellation-dot {
+        .connect-line {
+          stroke: rgba(0, 190, 140, 0.15);
+          stroke-width: 0.15;
+          animation: lineFade 5s ease-in-out infinite alternate;
+        }
+
+        .stream-line {
+          stroke: rgba(38, 198, 218, 0.25);
+          stroke-width: 0.12;
+          stroke-dasharray: 1 1.5;
+          animation: streamMove 3s linear infinite;
+        }
+
+        /* ── Dots ── */
+        .c-dot {
           position: absolute;
           border-radius: 50%;
           transform: translate(-50%, -50%);
-          animation: floatPulse 4s ease-in-out infinite alternate;
+          background: var(--dot-color);
+          box-shadow:
+            0 0 6px var(--dot-color),
+            0 0 20px color-mix(in srgb, var(--dot-color) 40%, transparent),
+            0 0 40px color-mix(in srgb, var(--dot-color) 15%, transparent);
+          animation: drift 6s ease-in-out infinite alternate;
           will-change: transform, opacity;
         }
 
-        .dot-hex {
-          border-radius: 2px;
-          border: 1px solid;
-          background: transparent !important;
-          transform: translate(-50%, -50%) rotate(30deg);
-          animation: floatHex 5s ease-in-out infinite alternate;
-        }
-
-        .dot-tri {
-          border-radius: 0;
-          background: transparent !important;
-          border-left: 3px solid transparent;
-          border-right: 3px solid transparent;
-          border-bottom: 5px solid;
-          width: 0 !important;
-          height: 0 !important;
-          animation: floatTri 4.5s ease-in-out infinite alternate;
-        }
-
-        /* ── Lines ── */
-        .constellation-line {
-          animation: linePulse 4s ease-in-out infinite alternate;
-          will-change: opacity;
-        }
-
-        .data-stream {
-          animation: streamFlow 2s linear infinite;
-          will-change: stroke-dashoffset;
+        /* Fallback glow for browsers without color-mix */
+        @supports not (color: color-mix(in srgb, red, blue)) {
+          .c-dot {
+            box-shadow:
+              0 0 6px var(--dot-color),
+              0 0 20px rgba(0, 190, 140, 0.3),
+              0 0 40px rgba(0, 190, 140, 0.1);
+          }
         }
 
         /* ── Ambient glows ── */
-        .glow-spot {
+        .glow {
           position: absolute;
           border-radius: 50%;
-          filter: blur(80px);
+          filter: blur(100px);
+          animation: glowDrift 22s ease-in-out infinite alternate;
           will-change: transform;
         }
 
-        .glow-1 {
+        .g1 {
+          width: 400px;
+          height: 400px;
+          background: rgba(0, 190, 140, 0.07);
+          top: 5%;
+          right: 10%;
+        }
+
+        .g2 {
+          width: 350px;
+          height: 350px;
+          background: rgba(38, 198, 218, 0.06);
+          bottom: 15%;
+          left: 5%;
+          animation-delay: -8s;
+        }
+
+        .g3 {
           width: 300px;
           height: 300px;
-          background: radial-gradient(circle, rgba(0,190,140,0.08) 0%, transparent 70%);
-          top: 10%;
-          right: 15%;
-          animation: driftSlow 20s ease-in-out infinite alternate;
+          background: rgba(100, 255, 218, 0.05);
+          top: 45%;
+          left: 40%;
+          animation-delay: -14s;
         }
 
-        .glow-2 {
-          width: 250px;
-          height: 250px;
-          background: radial-gradient(circle, rgba(38,198,218,0.06) 0%, transparent 70%);
-          bottom: 20%;
-          left: 10%;
-          animation: driftSlow 25s ease-in-out infinite alternate-reverse;
-        }
-
-        .glow-3 {
-          width: 200px;
-          height: 200px;
-          background: radial-gradient(circle, rgba(100,255,218,0.05) 0%, transparent 70%);
-          top: 50%;
-          left: 50%;
-          animation: driftSlow 18s ease-in-out infinite alternate;
-        }
-
-        /* ── Animations ── */
-        @keyframes floatPulse {
+        /* ── Keyframes ── */
+        @keyframes drift {
           0% {
-            transform: translate(-50%, -50%) translateY(0px);
-            opacity: 0.4;
+            transform: translate(-50%, -50%) translate(0, 0);
+            opacity: 0.5;
           }
           50% {
             opacity: 1;
           }
           100% {
-            transform: translate(-50%, -50%) translateY(-8px);
+            transform: translate(-50%, -50%) translate(var(--drift-x), var(--drift-y));
             opacity: 0.6;
           }
         }
 
-        @keyframes floatHex {
-          0% {
-            transform: translate(-50%, -50%) rotate(30deg) scale(0.9);
-            opacity: 0.3;
-          }
-          50% {
-            opacity: 0.9;
-          }
-          100% {
-            transform: translate(-50%, -50%) rotate(90deg) scale(1.1);
-            opacity: 0.5;
-          }
-        }
-
-        @keyframes floatTri {
-          0% {
-            transform: translate(-50%, -50%) rotate(0deg);
-            opacity: 0.3;
-          }
-          50% {
-            opacity: 0.8;
-          }
-          100% {
-            transform: translate(-50%, -50%) rotate(15deg) translateY(-6px);
-            opacity: 0.4;
-          }
-        }
-
-        @keyframes linePulse {
+        @keyframes lineFade {
           0% { opacity: 0.3; }
           50% { opacity: 1; }
           100% { opacity: 0.4; }
         }
 
-        @keyframes streamFlow {
-          to { stroke-dashoffset: -2.6; }
+        @keyframes streamMove {
+          to { stroke-dashoffset: -5; }
         }
 
-        @keyframes driftSlow {
-          0% { transform: translate(0, 0); }
-          100% { transform: translate(30px, -20px); }
+        @keyframes glowDrift {
+          0% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(40px, -30px) scale(1.15); }
+          100% { transform: translate(-20px, 20px) scale(0.95); }
         }
 
-        /* Reduce motion for accessibility */
         @media (prefers-reduced-motion: reduce) {
-          .constellation-dot,
-          .constellation-line,
-          .data-stream,
-          .glow-spot {
+          .c-dot, .connect-line, .stream-line, .glow {
             animation: none !important;
           }
         }
       `}</style>
-    </div>
+    </>
   );
 }
