@@ -8,6 +8,7 @@ import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer } from "@/lib/api";
 import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X, Settings, BarChart3, GraduationCap } from "lucide-react";
 import { FabricMindLogo } from "@/components/FabricMindLogo";
+import { ConstellationBackground } from "@/components/ConstellationBackground";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { SettingsPanel } from "@/components/SettingsPanel";
@@ -93,6 +94,9 @@ export default function Home() {
 
   return (
     <div className="app-layout">
+      {/* Constellation animated background */}
+      <ConstellationBackground />
+
       {/* Server status banner */}
       {serverStatus === "waking" && (
         <div className="status-banner waking">
@@ -362,13 +366,17 @@ export default function Home() {
           display: flex;
           flex: 1;
           overflow: hidden;
+          position: relative;
+          z-index: 1;
         }
 
         /* ── Sidebar ── */
         .sidebar {
           width: 300px;
           min-width: 300px;
-          background: var(--bg-secondary);
+          background: color-mix(in srgb, var(--bg-secondary) 92%, transparent);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
           border-right: 1px solid var(--border);
           display: flex;
           flex-direction: column;
@@ -522,6 +530,9 @@ export default function Home() {
           flex-direction: column;
           position: relative;
           overflow: hidden;
+          background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
         }
 
         .sidebar-toggle {
