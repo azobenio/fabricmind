@@ -10,10 +10,12 @@ import {
   GraduationCap,
   ChevronRight,
   ChevronLeft,
+  ArrowLeft,
   CheckCircle2,
   XCircle,
   Trophy,
   RotateCcw,
+  Grid3X3,
   Loader2,
   Sparkles,
   Target,
@@ -114,6 +116,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
   const [showExplanation, setShowExplanation] = useState(false);
   const [stats, setStats] = useState<QuizStats | null>(null);
   const [showStats, setShowStats] = useState(false);
+  const [showQuestionNav, setShowQuestionNav] = useState(false);
   const [error, setError] = useState<string>("");
 
   const currentQuestion = questions[currentIndex];
@@ -274,6 +277,13 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
     setAnswers([]);
     setCurrentIndex(0);
     setShowExplanation(false);
+    setShowQuestionNav(false);
+  };
+
+  const handleGoToQuestion = (index: number) => {
+    setCurrentIndex(index);
+    setShowExplanation(answers[index] !== null);
+    setShowQuestionNav(false);
   };
 
   if (!open) return null;
@@ -304,6 +314,24 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                 <Trophy size={14} />
                 <span>{language === "fr" ? "Progression" : "Progress"}</span>
               </button>
+            )}
+            {state === "playing" && (
+              <>
+                <button
+                  className={`stats-toggle ${showQuestionNav ? "active" : ""}`}
+                  onClick={() => setShowQuestionNav(!showQuestionNav)}
+                >
+                  <Grid3X3 size={14} />
+                  <span>{language === "fr" ? "Questions" : "Questions"}</span>
+                </button>
+                <button
+                  className="stats-toggle"
+                  onClick={handleReset}
+                >
+                  <ArrowLeft size={14} />
+                  <span>{language === "fr" ? "Changer de quiz" : "Change quiz"}</span>
+                </button>
+              </>
             )}
             <button className="quiz-close" onClick={onClose}>
               <X size={18} />
@@ -607,6 +635,30 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                 {currentIndex + 1} / {questions.length}
               </span>
             </div>
+
+            {/* Question navigator grid */}
+            {showQuestionNav && (
+              <div className="question-nav-grid">
+                {questions.map((_, i) => {
+                  const isAnswered = answers[i] !== null;
+                  const isCorrect = isAnswered && answers[i] === questions[i]?.correct_index;
+                  const isCurrent = i === currentIndex;
+                  let navClass = "qnav-btn";
+                  if (isCurrent) navClass += " current";
+                  if (isAnswered && isCorrect) navClass += " correct";
+                  else if (isAnswered && !isCorrect) navClass += " wrong";
+                  return (
+                    <button
+                      key={i}
+                      className={navClass}
+                      onClick={() => handleGoToQuestion(i)}
+                    >
+                      {i + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Question */}
             <div className="question-card">
@@ -1250,6 +1302,61 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           font-weight: 600;
           color: var(--text-secondary);
           white-space: nowrap;
+        }
+
+        /* Question navigator grid */
+        .question-nav-grid {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-bottom: 16px;
+          padding: 14px;
+          background: var(--bg-tertiary);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          animation: fadeIn 0.2s var(--ease-out-expo) both;
+        }
+        .qnav-btn {
+          width: 36px;
+          height: 36px;
+          border-radius: 8px;
+          border: 1.5px solid var(--border);
+          background: var(--bg-secondary);
+          color: var(--text-secondary);
+          font-size: 0.78rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.15s;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .qnav-btn:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+          background: var(--accent-dim);
+        }
+        .qnav-btn.current {
+          border-color: var(--accent);
+          background: var(--accent-dim);
+          color: var(--accent);
+          box-shadow: 0 0 0 2px var(--accent);
+        }
+        .qnav-btn.correct {
+          border-color: var(--success);
+          background: rgba(34, 197, 94, 0.15);
+          color: var(--success);
+        }
+        .qnav-btn.wrong {
+          border-color: var(--error);
+          background: rgba(239, 68, 68, 0.15);
+          color: var(--error);
+        }
+        .qnav-btn.current.correct {
+          box-shadow: 0 0 0 2px var(--success);
+        }
+        .qnav-btn.current.wrong {
+          box-shadow: 0 0 0 2px var(--error);
         }
 
         .question-card {
