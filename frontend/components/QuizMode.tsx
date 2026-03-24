@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { generateQuiz, QuizQuestion, trackEvent } from "@/lib/api";
+import { getRandomExamQuestions, getExamTopics, getExamBankInfo } from "@/lib/examQuestions";
 import { saveQuizScore, getQuizStats, QuizStats } from "@/lib/storage";
 import { useLanguage } from "@/lib/i18n";
 import {
@@ -18,6 +19,8 @@ import {
   Target,
   Zap,
   Brain,
+  BookOpen,
+  Cpu,
 } from "lucide-react";
 
 type Certification = "DP-600" | "DP-700";
@@ -30,6 +33,7 @@ interface Props {
 
 type QuizState = "setup" | "loading" | "playing" | "review";
 type Difficulty = "beginner" | "intermediate" | "advanced";
+type QuizSource = "exam" | "ai";
 
 interface TopicItem {
   key: string;
@@ -98,8 +102,10 @@ const DIFFICULTY_CONFIG: Record<Difficulty, { label: { en: string; fr: string };
 export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Props) {
   const { language, t } = useLanguage();
   const [state, setState] = useState<QuizState>("setup");
+  const [quizSource, setQuizSource] = useState<QuizSource>("exam");
   const [certification, setCertification] = useState<Certification>(initialCertification);
   const [selectedTopic, setSelectedTopic] = useState<string>(CERT_CONFIG[initialCertification].topics[0].key);
+  const [selectedExamTopic, setSelectedExamTopic] = useState<string>("all");
   const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
   const [questionCount, setQuestionCount] = useState(5);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -127,46 +133,99 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
   const certConfig = CERT_CONFIG[certification];
   const topics = certConfig.topics;
 
+  const examBankInfo = getExamBankInfo(certification);
+  const examTopicsList = getExamTopics(certification);
+
   const handleStartQuiz = useCallback(async () => {
     setState("loading");
     setError("");
 
-    const topic = topics.find((t) => t.key === selectedTopic);
-    const topicLabel = topic?.label[language] || selectedTopic;
+    if (quizSource === "exam") {
+      // ── Exam Mode: use static real exam questions ──
+      try {
+        trackEvent("quiz_start", {
+          category: selectedExamTopic,
+          language,
+          metadata: { difficulty: "exam", certification, source: "exam" },
+        });
 
-    try {
-      trackEvent("quiz_start", { category: selectedTopic, language, metadata: { difficulty, certification } });
+        const result = getRandomExamQuestions(
+          certification,
+          questionCount,
+          selectedExamTopic
+        );
 
-      const result = await generateQuiz(topicLabel, {
-        category: selectedTopic,
-        count: questionCount,
-        difficulty,
-        language,
-        certification,
-      });
+        if (result.length === 0) {
+          setError(
+            language === "fr"
+              ? "Aucune question trouvée pour ce sujet. Essayez 'Tous les sujets'."
+              : "No questions found for this topic. Try 'All topics'."
+          );
+          setState("setup");
+          return;
+        }
 
-      if (result.length === 0) {
-        setError(language === "fr"
-          ? "Aucune question générée. Le serveur n'a pas trouvé de contenu pertinent. Réessayez ou changez de sujet."
-          : "No questions generated. The server couldn't find relevant content. Try again or change the topic.");
+        setQuestions(result);
+        setAnswers(new Array(result.length).fill(null));
+        setCurrentIndex(0);
+        setShowExplanation(false);
+        setError("");
+        setState("playing");
+      } catch {
+        setError(
+          language === "fr"
+            ? "Erreur lors du chargement des questions d'examen."
+            : "Error loading exam questions."
+        );
         setState("setup");
-        return;
       }
+    } else {
+      // ── AI Mode: generate questions via API ──
+      const topic = topics.find((t) => t.key === selectedTopic);
+      const topicLabel = topic?.label[language] || selectedTopic;
 
-      setQuestions(result);
-      setAnswers(new Array(result.length).fill(null));
-      setCurrentIndex(0);
-      setShowExplanation(false);
-      setError("");
-      setState("playing");
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Unknown error";
-      setError(language === "fr"
-        ? `Erreur de génération : ${msg}. Vérifiez que le serveur est actif.`
-        : `Generation error: ${msg}. Check that the server is running.`);
-      setState("setup");
+      try {
+        trackEvent("quiz_start", {
+          category: selectedTopic,
+          language,
+          metadata: { difficulty, certification, source: "ai" },
+        });
+
+        const result = await generateQuiz(topicLabel, {
+          category: selectedTopic,
+          count: questionCount,
+          difficulty,
+          language,
+          certification,
+        });
+
+        if (result.length === 0) {
+          setError(
+            language === "fr"
+              ? "Aucune question générée. Le serveur n'a pas trouvé de contenu pertinent. Réessayez ou changez de sujet."
+              : "No questions generated. The server couldn't find relevant content. Try again or change the topic."
+          );
+          setState("setup");
+          return;
+        }
+
+        setQuestions(result);
+        setAnswers(new Array(result.length).fill(null));
+        setCurrentIndex(0);
+        setShowExplanation(false);
+        setError("");
+        setState("playing");
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Unknown error";
+        setError(
+          language === "fr"
+            ? `Erreur de génération : ${msg}. Vérifiez que le serveur est actif.`
+            : `Generation error: ${msg}. Check that the server is running.`
+        );
+        setState("setup");
+      }
     }
-  }, [selectedTopic, difficulty, questionCount, language, certification, topics]);
+  }, [selectedTopic, selectedExamTopic, difficulty, questionCount, language, certification, topics, quizSource]);
 
   const handleAnswer = (optionIndex: number) => {
     if (answers[currentIndex] !== null) return; // Already answered
@@ -349,6 +408,49 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                 <p>{error}</p>
               </div>
             )}
+
+            {/* Source toggle: Exam vs AI */}
+            <div className="setup-section">
+              <label className="setup-label">
+                {language === "fr" ? "Source des questions" : "Question Source"}
+              </label>
+              <div className="source-row">
+                <button
+                  className={`source-btn ${quizSource === "exam" ? "active exam" : ""}`}
+                  onClick={() => setQuizSource("exam")}
+                >
+                  <BookOpen size={15} />
+                  <div className="source-btn-text">
+                    <span className="source-btn-name">
+                      {language === "fr" ? "Examen réel" : "Real Exam"}
+                    </span>
+                    <span className="source-btn-desc">
+                      {language === "fr"
+                        ? `${examBankInfo.totalQuestions} vraies questions`
+                        : `${examBankInfo.totalQuestions} real questions`}
+                    </span>
+                  </div>
+                </button>
+                <button
+                  className={`source-btn ${quizSource === "ai" ? "active ai" : ""}`}
+                  onClick={() => setQuizSource("ai")}
+                >
+                  <Cpu size={15} />
+                  <div className="source-btn-text">
+                    <span className="source-btn-name">
+                      {language === "fr" ? "Généré par IA" : "AI Generated"}
+                    </span>
+                    <span className="source-btn-desc">
+                      {language === "fr"
+                        ? "Questions illimitées"
+                        : "Unlimited questions"}
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Certification */}
             <div className="setup-section">
               <label className="setup-label">
                 {language === "fr" ? "Certification" : "Certification"}
@@ -362,6 +464,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                     onClick={() => {
                       setCertification(cert);
                       setSelectedTopic(CERT_CONFIG[cert].topics[0].key);
+                      setSelectedExamTopic("all");
                     }}
                   >
                     <GraduationCap size={14} />
@@ -373,54 +476,86 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                 ))}
               </div>
             </div>
-            <div className="setup-section">
-              <label className="setup-label">
-                {language === "fr" ? "Sujet" : "Topic"}
-              </label>
-              <div className="topic-grid">
-                {topics.map((topic) => (
-                  <button
-                    key={topic.key}
-                    className={`topic-btn ${selectedTopic === topic.key ? "active" : ""}`}
-                    onClick={() => setSelectedTopic(topic.key)}
-                  >
-                    {topic.icon === "sparkles" && <Sparkles size={14} />}
-                    {topic.icon === "database" && <Target size={14} />}
-                    {topic.icon === "workflow" && <Zap size={14} />}
-                    {topic.icon === "brain" && <Brain size={14} />}
-                    {topic.icon === "target" && <Target size={14} />}
-                    {topic.icon === "zap" && <Zap size={14} />}
-                    <span>{topic.label[language]}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
 
-            <div className="setup-section">
-              <label className="setup-label">
-                {language === "fr" ? "Difficulté" : "Difficulty"}
-              </label>
-              <div className="difficulty-row">
-                {(Object.keys(DIFFICULTY_CONFIG) as Difficulty[]).map((d) => (
+            {/* Topic selector — different for exam vs AI */}
+            {quizSource === "exam" ? (
+              <div className="setup-section">
+                <label className="setup-label">
+                  {language === "fr" ? "Domaine" : "Domain"}
+                </label>
+                <div className="topic-grid">
                   <button
-                    key={d}
-                    className={`difficulty-btn ${difficulty === d ? "active" : ""}`}
-                    onClick={() => setDifficulty(d)}
-                    style={{ "--diff-color": DIFFICULTY_CONFIG[d].color } as React.CSSProperties}
+                    className={`topic-btn ${selectedExamTopic === "all" ? "active" : ""}`}
+                    onClick={() => setSelectedExamTopic("all")}
                   >
-                    {DIFFICULTY_CONFIG[d].icon}
-                    <span>{DIFFICULTY_CONFIG[d].label[language]}</span>
+                    <Sparkles size={14} />
+                    <span>{language === "fr" ? "Tous les sujets" : "All topics"}</span>
                   </button>
-                ))}
+                  {examTopicsList.map((topic) => (
+                    <button
+                      key={topic}
+                      className={`topic-btn ${selectedExamTopic === topic ? "active" : ""}`}
+                      onClick={() => setSelectedExamTopic(topic)}
+                    >
+                      <Target size={14} />
+                      <span>{topic}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="setup-section">
+                <label className="setup-label">
+                  {language === "fr" ? "Sujet" : "Topic"}
+                </label>
+                <div className="topic-grid">
+                  {topics.map((topic) => (
+                    <button
+                      key={topic.key}
+                      className={`topic-btn ${selectedTopic === topic.key ? "active" : ""}`}
+                      onClick={() => setSelectedTopic(topic.key)}
+                    >
+                      {topic.icon === "sparkles" && <Sparkles size={14} />}
+                      {topic.icon === "database" && <Target size={14} />}
+                      {topic.icon === "workflow" && <Zap size={14} />}
+                      {topic.icon === "brain" && <Brain size={14} />}
+                      {topic.icon === "target" && <Target size={14} />}
+                      {topic.icon === "zap" && <Zap size={14} />}
+                      <span>{topic.label[language]}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Difficulty — only for AI mode */}
+            {quizSource === "ai" && (
+              <div className="setup-section">
+                <label className="setup-label">
+                  {language === "fr" ? "Difficulté" : "Difficulty"}
+                </label>
+                <div className="difficulty-row">
+                  {(Object.keys(DIFFICULTY_CONFIG) as Difficulty[]).map((d) => (
+                    <button
+                      key={d}
+                      className={`difficulty-btn ${difficulty === d ? "active" : ""}`}
+                      onClick={() => setDifficulty(d)}
+                      style={{ "--diff-color": DIFFICULTY_CONFIG[d].color } as React.CSSProperties}
+                    >
+                      {DIFFICULTY_CONFIG[d].icon}
+                      <span>{DIFFICULTY_CONFIG[d].label[language]}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="setup-section">
               <label className="setup-label">
                 {language === "fr" ? "Nombre de questions" : "Number of questions"}
               </label>
               <div className="count-row">
-                {[3, 5, 7, 10].map((n) => (
+                {(quizSource === "exam" ? [5, 10, 15, 20] : [3, 5, 7, 10]).map((n) => (
                   <button
                     key={n}
                     className={`count-btn ${questionCount === n ? "active" : ""}`}
@@ -433,8 +568,10 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
             </div>
 
             <button className="start-btn" onClick={handleStartQuiz}>
-              <Sparkles size={16} />
-              {language === "fr" ? "Générer le quiz" : "Generate Quiz"}
+              {quizSource === "exam" ? <BookOpen size={16} /> : <Sparkles size={16} />}
+              {quizSource === "exam"
+                ? (language === "fr" ? "Lancer l'examen" : "Start Exam")
+                : (language === "fr" ? "Générer le quiz" : "Generate Quiz")}
             </button>
           </div>
         )}
@@ -444,9 +581,13 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           <div className="quiz-loading">
             <Loader2 size={40} className="spin" />
             <p>
-              {language === "fr"
-                ? "Génération des questions à partir de la documentation..."
-                : "Generating questions from documentation..."}
+              {quizSource === "exam"
+                ? (language === "fr"
+                    ? "Chargement des questions d'examen..."
+                    : "Loading exam questions...")
+                : (language === "fr"
+                    ? "Génération des questions à partir de la documentation..."
+                    : "Generating questions from documentation...")}
             </p>
           </div>
         )}
@@ -470,13 +611,20 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
             {/* Question */}
             <div className="question-card">
               <div className="question-meta">
-                <span
-                  className="difficulty-badge"
-                  style={{ color: DIFFICULTY_CONFIG[difficulty].color }}
-                >
-                  {DIFFICULTY_CONFIG[difficulty].icon}
-                  {DIFFICULTY_CONFIG[difficulty].label[language]}
-                </span>
+                {quizSource === "exam" ? (
+                  <span className="difficulty-badge exam-badge">
+                    <BookOpen size={14} />
+                    {language === "fr" ? "Question d'examen" : "Exam Question"}
+                  </span>
+                ) : (
+                  <span
+                    className="difficulty-badge"
+                    style={{ color: DIFFICULTY_CONFIG[difficulty].color }}
+                  >
+                    {DIFFICULTY_CONFIG[difficulty].icon}
+                    {DIFFICULTY_CONFIG[difficulty].label[language]}
+                  </span>
+                )}
                 {currentQuestion.source_hint && (
                   <span className="source-hint">{currentQuestion.source_hint}</span>
                 )}
@@ -831,6 +979,66 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           font-size: 0.82rem;
           line-height: 1.5;
           animation: fadeIn 0.3s var(--ease-out-expo) both;
+        }
+
+        /* Source toggle (Exam / AI) */
+        .source-row {
+          display: flex;
+          gap: 8px;
+        }
+        .source-btn {
+          flex: 1;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 14px;
+          background: var(--bg-tertiary);
+          border: 1.5px solid var(--border);
+          border-radius: 12px;
+          color: var(--text-primary);
+          cursor: pointer;
+          text-align: left;
+          transition: all 0.2s var(--ease-out-expo);
+        }
+        .source-btn:hover {
+          border-color: var(--text-secondary);
+          background: rgba(0, 0, 0, 0.15);
+        }
+        .source-btn.active.exam {
+          border-color: #f59e0b;
+          background: rgba(245, 158, 11, 0.1);
+          box-shadow: 0 0 0 1px #f59e0b;
+        }
+        .source-btn.active.exam svg {
+          color: #f59e0b;
+        }
+        .source-btn.active.ai {
+          border-color: var(--accent);
+          background: rgba(0, 190, 140, 0.1);
+          box-shadow: 0 0 0 1px var(--accent);
+        }
+        .source-btn.active.ai svg {
+          color: var(--accent);
+        }
+        .source-btn-text {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .source-btn-name {
+          font-size: 0.88rem;
+          font-weight: 700;
+        }
+        .source-btn-desc {
+          font-size: 0.68rem;
+          color: var(--text-secondary);
+          line-height: 1.3;
+        }
+        .exam-badge {
+          color: #f59e0b !important;
+          display: flex;
+          align-items: center;
+          gap: 4px;
         }
 
         /* Certification selector */
