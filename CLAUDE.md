@@ -1,45 +1,49 @@
-# CLAUDE.md - Contexte Projet FabricMind
+# CLAUDE.md - FabricMind
 
-## Projet en cours : Avant-vente Air Caraibes (Groupe Dubreuil)
+## Projet
+FabricMind est un agent RAG (Retrieval-Augmented Generation) pour la documentation Microsoft Fabric.
+Les utilisateurs posent des questions et obtiennent des reponses citees depuis les docs officielles.
 
-### Contexte
-- Client : Air Caraibes, filiale du Groupe Dubreuil (autodistribution, automobile, aerien)
-- Environnement actuel : AWS + Google Workspace
-- Migration vers ecosysteme Microsoft (Entra ID, Fabric, Power BI)
-- Scope a evolue : IAM initial -> Data Platform Fabric + Audit Power BI + IAM/Securite
-- DSI attend propales rapidement (deadline serree)
-- RFP V2 en cours cote client
+- **Demo live** : https://fabricmind.vercel.app
+- **Repo** : https://github.com/azobenio/fabricmind
 
-### 3 Streams de la propale
-1. **Data Platform Fabric** (Jean-Marie) : nouveau tenant, setup Fabric, architecture OneLake (Bronze/Silver/Gold), workspaces DEV/TEST/PROD, RBAC, CI/CD
-2. **Audit tenants existants** (Jean-Marie) : 2 tenants existants (Air Caraibes + French Bee), Power BI + Power Platform non gouvernes, utilisateurs republient eux-memes (pas de migration)
-3. **IAM / Securite** (Nicolas) : Entra ID, synchro forets AD, securisation tenant
+## Stack technique
+- **API** : FastAPI (Python) — deploye sur Render
+- **Frontend** : Next.js 14 (React, TypeScript) — deploye sur Vercel
+- **Vector DB** : Supabase (pgvector) — 258 docs, 9 categories
+- **Embeddings** : OpenAI `text-embedding-3-small`
+- **Re-ranking** : Cohere `rerank-english-v3.0`
+- **LLM** : GPT-4o
 
-### Points cles techniques
-- Prerequis : creation tenant + capacite Fabric (F SKU) + acces admin — pas de licences utilisateurs massives au depart
-- Synchronisation necessaire avec Microsoft pour contrat entreprise
-- Tiering non termine cote client -> hors scope propale (pas sur chemin critique)
-- Audit Power BI en V0 : manuel + extraction basique (pas d'outil automatise, API trop long a scripter vs deadline)
-- Gouvernance Power BI : structurer workspaces par domaine metier, naming, securite, validation datasets critiques
+## Architecture
+```
+Fabric Docs (250+ pages) -> scraping + chunking -> embeddings -> Supabase pgvector
+User Question -> Embedding -> Vector Search -> Re-rank (Cohere) -> GPT-4o -> Cited Answer
+```
 
-### Equipe
-- Mathieu + Sullivan : historique relation client + AWS
-- Jean-Marie : Lead Data / Fabric
-- Nicolas : IAM / Securite / Tenant
-- Tanguy : support COS starter kit (Power BI non couvert)
-- Paul : echanges techniques initiaux (Databricks vs Fabric)
+## Structure
+- `api/` : Backend FastAPI (routes, services, models)
+- `frontend/` : Next.js 14 (app, components, lib)
+- `ingestion/` : Pipeline data (scraper, chunker, embedder)
+- `supabase/` : Schema SQL + fonctions RPC
 
-### Posture attendue
-- Architecte / Tech Lead Data (pas executant)
-- Structurer le chaos, forcer le cadrage, proposer approche pragmatique
-- 3 propales independantes, shootees au fur et a mesure
-- Base solide et industrialisable, pas de sur-mesure premature
+## Commandes
+- `uvicorn api.main:app --reload` — lancer l'API (localhost:8000)
+- `cd frontend && npm run dev` — lancer le frontend (localhost:3000)
+- `python -m ingestion.run_ingestion` — ingestion des docs Fabric
+- `docker-compose up --build` — lancement complet via Docker
 
-## Dossier documents
-- PDFs FabCon dans le repertoire projet pour reference technique Fabric
-- Propale commune : espace partage (lien a ajouter)
+## Variables d'environnement requises
+- `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`
+- `OPENAI_API_KEY`, `COHERE_API_KEY`
+- `ALLOWED_ORIGINS` (API)
+- `NEXT_PUBLIC_API_URL` (frontend -> URL Render)
 
-## Commandes utiles
-- `python -m markitdown <file.pptx>` - extraction texte depuis PowerPoint
-- `python scripts/office/soffice.py --headless --convert-to pdf <file.pptx>` - conversion PPTX vers PDF
-- `pdftoppm -jpeg -r 150 <file.pdf> slide` - conversion PDF vers images pour QA visuel
+## Endpoints API
+- `POST /chat` — question RAG avec sources
+- `GET /categories` — categories de docs
+- `GET /sessions` — historique conversations
+- `GET /sessions/:id/messages` — messages d'une session
+- `DELETE /sessions/:id` — supprimer une session
+- `POST /feedback` — feedback utilisateur
+- `GET /health` — health check
