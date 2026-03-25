@@ -2,8 +2,10 @@
 
 import json
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from api.models.schemas import ChatRequest, ChatResponse
 from api.services.retriever import retrieve_chunks, format_sources
@@ -11,23 +13,25 @@ from api.services.reranker import rerank_chunks
 from api.services.llm import generate_answer, generate_answer_stream
 
 router = APIRouter()
+limiter = Limiter(key_func=get_remote_address)
 
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
+@limiter.limit("10/minute")
+async def chat(request: Request, chat_request: ChatRequest):
     """Main RAG endpoint: retrieve, rerank, generate.
 
     Conversation history is now sent by the client (localStorage)
     instead of being fetched from the database.
     """
     # Use client-sent history (last 10 messages max)
-    history = [{"role": m.role, "content": m.content} for m in request.history[-10:]]
+    history = [{"role": m.role, "content": m.content} for m in chat_request.history[-10:]]
 
     # Retrieve relevant chunks
     raw_chunks = await retrieve_chunks(
-        query=request.message,
+        query=chat_request.message,
         match_count=8,
-        category=request.category,
+        category=chat_request.category,
     )
 
     if not raw_chunks:
@@ -38,14 +42,14 @@ async def chat(request: ChatRequest):
 
     # Rerank for precision
     top_chunks = rerank_chunks(
-        query=request.message,
+        query=chat_request.message,
         chunks=raw_chunks,
         top_n=3,
     )
 
     # Generate answer with LLM
     answer, suggestions = await generate_answer(
-        query=request.message,
+        query=chat_request.message,
         chunks=top_chunks,
         conversation_history=history,
     )
@@ -61,7 +65,8 @@ async def chat(request: ChatRequest):
 
 
 @router.post("/chat/stream")
-async def chat_stream(request: ChatRequest):
+@limiter.limit("10/minute")
+async def chat_stream(request: Request, chat_request: ChatRequest):
     """Streaming RAG endpoint using Server-Sent Events.
 
     Emits:
@@ -71,13 +76,13 @@ async def chat_stream(request: ChatRequest):
       event: done     — stream complete
       event: error    — error occurred
     """
-    history = [{"role": m.role, "content": m.content} for m in request.history[-10:]]
+    history = [{"role": m.role, "content": m.content} for m in chat_request.history[-10:]]
 
     # Retrieve relevant chunks
     raw_chunks = await retrieve_chunks(
-        query=request.message,
+        query=chat_request.message,
         match_count=8,
-        category=request.category,
+        category=chat_request.category,
     )
 
     if not raw_chunks:
@@ -89,7 +94,7 @@ async def chat_stream(request: ChatRequest):
 
     # Rerank for precision
     top_chunks = rerank_chunks(
-        query=request.message,
+        query=chat_request.message,
         chunks=raw_chunks,
         top_n=3,
     )
@@ -104,7 +109,7 @@ async def chat_stream(request: ChatRequest):
 
         # Stream LLM answer tokens
         async for sse_chunk in generate_answer_stream(
-            query=request.message,
+            query=chat_request.message,
             chunks=top_chunks,
             conversation_history=history,
         ):
