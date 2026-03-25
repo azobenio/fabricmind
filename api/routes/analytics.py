@@ -1,19 +1,32 @@
 """FabricMind — Anonymous analytics tracking for global usage insights."""
 
 import os
+import secrets
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Header
 from supabase import create_client, Client
 
 from api.models.schemas import AnalyticsEvent, GlobalAnalyticsResponse
 
 router = APIRouter()
 
+ADMIN_API_KEY = os.environ.get("ADMIN_API_KEY", "")
+
 supabase: Client = create_client(
     os.environ.get("SUPABASE_URL", ""),
     os.environ.get("SUPABASE_SERVICE_KEY", ""),
 )
+
+
+def verify_admin_key(x_admin_key: str | None):
+    """Verify the admin API key. Raises 401/403 if invalid."""
+    if not ADMIN_API_KEY:
+        raise HTTPException(status_code=503, detail="Admin endpoint not configured")
+    if not x_admin_key:
+        raise HTTPException(status_code=401, detail="Missing X-Admin-Key header")
+    if not secrets.compare_digest(x_admin_key, ADMIN_API_KEY):
+        raise HTTPException(status_code=403, detail="Invalid admin key")
 
 
 @router.post("/analytics/track")
@@ -45,11 +58,12 @@ async def track_event(event: AnalyticsEvent, request: Request):
 
 
 @router.get("/analytics/global", response_model=GlobalAnalyticsResponse)
-async def get_global_analytics():
+async def get_global_analytics(x_admin_key: str | None = Header(None)):
     """
     Return aggregated global analytics.
-    Accessible by admin — no auth for now (beta).
+    Protected by admin API key (X-Admin-Key header).
     """
+    verify_admin_key(x_admin_key)
     try:
         # Total questions (event = "question")
         q_result = supabase.table("analytics_events") \
