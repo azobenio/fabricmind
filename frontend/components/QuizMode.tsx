@@ -800,8 +800,8 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                 <RotateCcw size={16} />
                 {language === "fr" ? "Nouveau Quiz" : "New Quiz"}
               </button>
-              <button className="nav-btn primary" onClick={onClose}>
-                {language === "fr" ? "Retour au chat" : "Back to Chat"}
+              <button className="nav-btn primary" onClick={handleReset}>
+                {language === "fr" ? "Choisir un quiz" : "Back to Selection"}
               </button>
             </div>
           </div>
