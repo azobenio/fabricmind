@@ -267,12 +267,7 @@ export interface GlobalAnalytics {
  */
 export async function getGlobalAnalytics(): Promise<GlobalAnalytics | null> {
   try {
-    const adminKey = process.env.NEXT_PUBLIC_ADMIN_API_KEY;
-    if (!adminKey) return null;
-
-    const resp = await fetch(`${API_URL}/analytics/global`, {
-      headers: { "X-Admin-Key": adminKey },
-    });
+    const resp = await fetch("/api/analytics/global");
     if (!resp.ok) return null;
     return resp.json();
   } catch {

@@ -1,5 +1,6 @@
 """FabricMind — Anonymous analytics tracking for global usage insights."""
 
+import hashlib
 import os
 import secrets
 from datetime import datetime, timedelta
@@ -39,8 +40,10 @@ async def track_event(event: AnalyticsEvent, request: Request):
         # Create a simple anonymous fingerprint from user-agent + date
         # This allows counting unique users per day without storing any PII
         ua = request.headers.get("user-agent", "unknown")
+        ip = request.client.host if request.client else "unknown"
         today = datetime.utcnow().strftime("%Y-%m-%d")
-        fingerprint = f"{hash(ua + today) % 10**8:08d}"
+        raw = f"{ua}:{ip}:{today}"
+        fingerprint = hashlib.sha256(raw.encode()).hexdigest()[:16]
 
         supabase.table("analytics_events").insert({
             "event": event.event,
