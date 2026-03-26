@@ -7,19 +7,14 @@ import os
 
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
-from supabase import create_client, Client
 
 from ingestion.config import EMBEDDING_MODEL
 from api.models.schemas import Source
+from api.services.supabase_client import get_supabase
 
 load_dotenv()
 
 openai_client = AsyncOpenAI(api_key=os.environ.get("OPENAI_API_KEY", ""))
-
-supabase: Client = create_client(
-    os.environ.get("SUPABASE_URL", ""),
-    os.environ.get("SUPABASE_SERVICE_KEY", ""),
-)
 
 
 async def get_query_embedding(query: str) -> list[float]:
@@ -46,7 +41,7 @@ async def retrieve_chunks(
     if category:
         params["category_filter"] = category
 
-    result = supabase.rpc("match_chunks", params).execute()
+    result = get_supabase().rpc("match_chunks", params).execute()
     return result.data or []
 
 

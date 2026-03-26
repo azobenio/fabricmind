@@ -6,18 +6,13 @@ import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Header
-from supabase import create_client, Client
 
 from api.models.schemas import AnalyticsEvent, GlobalAnalyticsResponse
+from api.services.supabase_client import get_supabase
 
 router = APIRouter()
 
 ADMIN_API_KEY = os.environ.get("ADMIN_API_KEY", "")
-
-supabase: Client = create_client(
-    os.environ.get("SUPABASE_URL", ""),
-    os.environ.get("SUPABASE_SERVICE_KEY", ""),
-)
 
 
 def verify_admin_key(x_admin_key: str | None):
@@ -45,7 +40,7 @@ async def track_event(event: AnalyticsEvent, request: Request):
         raw = f"{ua}:{ip}:{today}"
         fingerprint = hashlib.sha256(raw.encode()).hexdigest()[:16]
 
-        supabase.table("analytics_events").insert({
+        get_supabase().table("analytics_events").insert({
             "event": event.event,
             "category": event.category,
             "language": event.language,
