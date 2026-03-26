@@ -17,7 +17,7 @@ limiter = Limiter(key_func=get_remote_address)
 
 
 @router.post("/chat", response_model=ChatResponse)
-@limiter.limit("10/minute")
+@limiter.limit("30/minute")
 async def chat(request: Request, chat_request: ChatRequest):
     """Main RAG endpoint: retrieve, rerank, generate.
 
@@ -65,7 +65,7 @@ async def chat(request: Request, chat_request: ChatRequest):
 
 
 @router.post("/chat/stream")
-@limiter.limit("10/minute")
+@limiter.limit("30/minute")
 async def chat_stream(request: Request, chat_request: ChatRequest):
     """Streaming RAG endpoint using Server-Sent Events.
 

@@ -14,13 +14,13 @@ class Source(BaseModel):
 
 class HistoryMessage(BaseModel):
     role: str = Field(..., pattern="^(user|assistant)$")
-    content: str = Field(..., min_length=1, max_length=5000)
+    content: str = Field(default="", max_length=10000)
 
 
 class ChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, max_length=2000)
+    message: str = Field(..., min_length=1, max_length=5000)
     category: Optional[str] = Field(default=None, max_length=100)
-    history: list[HistoryMessage] = Field(default=[], max_length=20)
+    history: list[HistoryMessage] = Field(default=[], max_length=50)
 
 
 class ChatResponse(BaseModel):
@@ -30,8 +30,8 @@ class ChatResponse(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
-    question: str = Field(..., min_length=1, max_length=2000)
-    answer: str = Field(..., min_length=1, max_length=5000)
+    question: str = Field(..., min_length=1, max_length=5000)
+    answer: str = Field(..., min_length=1, max_length=15000)
     feedback: str = Field(..., pattern="^(up|down)$")
 
 

@@ -276,6 +276,7 @@ Question: {query}"""
             yield f"event: suggestions\ndata: {json.dumps({'suggestions': suggestions})}\n\n"
 
     except Exception as e:
-        yield f"event: error\ndata: {json.dumps({'message': str(e)})}\n\n"
+        print(f"[llm] streaming error: {e}")
+        yield f"event: error\ndata: {json.dumps({'message': 'An error occurred while generating the answer. Please try again.'})}\n\n"
 
     yield f"event: done\ndata: {{}}\n\n"

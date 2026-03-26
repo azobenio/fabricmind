@@ -143,10 +143,14 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     setLoading(true);
 
     // Build conversation history for context (last 10 messages)
-    const history = messages.slice(-10).map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
+    // Filter out empty messages to avoid backend validation errors
+    const history = messages
+      .filter((m) => m.content && m.content.trim().length > 0)
+      .slice(-10)
+      .map((m) => ({
+        role: m.role,
+        content: m.content.slice(0, 5000),
+      }));
 
     const assistantId = crypto.randomUUID();
     let accumulatedContent = "";

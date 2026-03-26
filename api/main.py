@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 load_dotenv(override=False)  # never override real env vars (e.g. Render)
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -30,6 +31,15 @@ app = FastAPI(
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Return a clean 422 with a safe error message (no internal details leaked)."""
+    return JSONResponse(
+        status_code=422,
+        content={"detail": "Invalid request. Please check your input and try again."},
+    )
 
 # CORS — restrict methods and headers to what is actually needed
 ALLOWED_ORIGINS = [
