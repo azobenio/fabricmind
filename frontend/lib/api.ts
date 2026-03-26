@@ -191,7 +191,7 @@ export interface QuizQuestion {
   id: number;
   question: string;
   options: string[];
-  correct_index: number;
+  correct_index: number | number[];
   explanation: string;
   source_hint: string;
   difficulty: string;

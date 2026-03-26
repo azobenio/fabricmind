@@ -112,7 +112,8 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
   const [questionCount, setQuestionCount] = useState(5);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<(number | null)[]>([]);
+  const [answers, setAnswers] = useState<(number | number[] | null)[]>([]);
+  const [multiSelections, setMultiSelections] = useState<number[]>([]);
   const [showExplanation, setShowExplanation] = useState(false);
   const [stats, setStats] = useState<QuizStats | null>(null);
   const [showStats, setShowStats] = useState(false);
@@ -120,8 +121,21 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
   const [error, setError] = useState<string>("");
 
   const currentQuestion = questions[currentIndex];
+  const isMultiChoice = (q: QuizQuestion) => Array.isArray(q.correct_index);
+
+  const isAnswerCorrect = (answer: number | number[] | null, q: QuizQuestion): boolean => {
+    if (answer === null) return false;
+    if (Array.isArray(q.correct_index)) {
+      if (!Array.isArray(answer)) return false;
+      const sorted = [...answer].sort();
+      const expected = [...q.correct_index].sort();
+      return sorted.length === expected.length && sorted.every((v, i) => v === expected[i]);
+    }
+    return answer === q.correct_index;
+  };
+
   const score = answers.reduce<number>(
-    (acc, answer, i) => (acc ?? 0) + (answer === questions[i]?.correct_index ? 1 : 0),
+    (acc, answer, i) => acc + (isAnswerCorrect(answer, questions[i]) ? 1 : 0),
     0
   );
 
@@ -232,16 +246,39 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
 
   const handleAnswer = (optionIndex: number) => {
     if (answers[currentIndex] !== null) return; // Already answered
+    const q = questions[currentIndex];
+
+    if (isMultiChoice(q)) {
+      // Toggle selection for multi-choice
+      setMultiSelections(prev =>
+        prev.includes(optionIndex)
+          ? prev.filter(i => i !== optionIndex)
+          : [...prev, optionIndex]
+      );
+      return;
+    }
+
+    // Single choice — immediate validation
     const newAnswers = [...answers];
     newAnswers[currentIndex] = optionIndex;
     setAnswers(newAnswers);
     setShowExplanation(true);
   };
 
+  const handleValidateMulti = () => {
+    if (multiSelections.length === 0) return;
+    const newAnswers = [...answers];
+    newAnswers[currentIndex] = [...multiSelections];
+    setAnswers(newAnswers);
+    setShowExplanation(true);
+    setMultiSelections([]);
+  };
+
   const handleNext = () => {
     if (currentIndex < questions.length - 1) {
       setCurrentIndex(currentIndex + 1);
       setShowExplanation(false);
+      setMultiSelections([]);
     } else {
       const percent = Math.round((score / questions.length) * 100);
       trackEvent("quiz_complete", {
@@ -268,6 +305,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
     if (currentIndex > 0) {
       setCurrentIndex(currentIndex - 1);
       setShowExplanation(answers[currentIndex - 1] !== null);
+      setMultiSelections([]);
     }
   };
 
@@ -641,7 +679,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
               <div className="question-nav-grid">
                 {questions.map((_, i) => {
                   const isAnswered = answers[i] !== null;
-                  const isCorrect = isAnswered && answers[i] === questions[i]?.correct_index;
+                  const isCorrect = isAnswered && isAnswerCorrect(answers[i], questions[i]);
                   const isCurrent = i === currentIndex;
                   let navClass = "qnav-btn";
                   if (isCurrent) navClass += " current";
@@ -687,10 +725,24 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
               <div className="options-list">
                 {currentQuestion.options.map((option, i) => {
                   const isAnswered = answers[currentIndex] !== null;
-                  const isSelected = answers[currentIndex] === i;
-                  const isCorrect = i === currentQuestion.correct_index;
-                  let optionClass = "option-btn";
+                  const multi = isMultiChoice(currentQuestion);
+                  const correctIndices = Array.isArray(currentQuestion.correct_index)
+                    ? currentQuestion.correct_index
+                    : [currentQuestion.correct_index];
+                  const isCorrect = correctIndices.includes(i);
 
+                  let isSelected: boolean;
+                  if (isAnswered) {
+                    const ans = answers[currentIndex];
+                    isSelected = Array.isArray(ans) ? ans.includes(i) : ans === i;
+                  } else {
+                    isSelected = multi ? multiSelections.includes(i) : false;
+                  }
+
+                  let optionClass = "option-btn";
+                  if (!isAnswered && multi && isSelected) {
+                    optionClass += " selected";
+                  }
                   if (isAnswered) {
                     if (isCorrect) optionClass += " correct";
                     else if (isSelected && !isCorrect) optionClass += " wrong";
@@ -708,19 +760,30 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                         {String.fromCharCode(65 + i)}
                       </span>
                       <span className="option-text">{option}</span>
+                      {!isAnswered && multi && isSelected && <CheckCircle2 size={18} className="text-emerald-400" />}
                       {isAnswered && isCorrect && <CheckCircle2 size={18} />}
                       {isAnswered && isSelected && !isCorrect && <XCircle size={18} />}
                     </button>
                   );
                 })}
+                {/* Validate button for multi-choice */}
+                {isMultiChoice(currentQuestion) && answers[currentIndex] === null && (
+                  <button
+                    className="validate-multi-btn"
+                    onClick={handleValidateMulti}
+                    disabled={multiSelections.length === 0}
+                  >
+                    {language === "fr" ? "Valider" : "Validate"} ({multiSelections.length}/{(currentQuestion.correct_index as number[]).length})
+                  </button>
+                )}
               </div>
 
               {/* Explanation */}
               {showExplanation && (
-                <div className={`explanation ${answers[currentIndex] === currentQuestion.correct_index ? "correct" : "wrong"}`}>
+                <div className={`explanation ${isAnswerCorrect(answers[currentIndex], currentQuestion) ? "correct" : "wrong"}`}>
                   <p>
                     <strong>
-                      {answers[currentIndex] === currentQuestion.correct_index
+                      {isAnswerCorrect(answers[currentIndex], currentQuestion)
                         ? (language === "fr" ? "Correct !" : "Correct!")
                         : (language === "fr" ? "Incorrect." : "Incorrect.")}
                     </strong>{" "}
@@ -774,7 +837,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
             {/* Question review */}
             <div className="review-list">
               {questions.map((q, i) => {
-                const isCorrect = answers[i] === q.correct_index;
+                const isCorrect = isAnswerCorrect(answers[i], q);
                 return (
                   <div key={i} className={`review-item ${isCorrect ? "correct" : "wrong"}`}>
                     <div className="review-header">
@@ -787,7 +850,9 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                     {!isCorrect && (
                       <p className="review-correction">
                         <strong>{language === "fr" ? "Réponse :" : "Answer:"}</strong>{" "}
-                        {q.options[q.correct_index]}
+                        {Array.isArray(q.correct_index)
+                          ? q.correct_index.map(idx => q.options[idx]).join(", ")
+                          : q.options[q.correct_index]}
                       </p>
                     )}
                   </div>
@@ -1428,10 +1493,34 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           background: rgba(239, 68, 68, 0.1);
           color: var(--error);
         }
+        .option-btn.selected {
+          border-color: var(--accent);
+          background: rgba(16, 185, 129, 0.1);
+        }
         .option-btn.faded {
           opacity: 0.4;
         }
         .option-btn:disabled {
+          cursor: default;
+        }
+        .validate-multi-btn {
+          margin-top: 12px;
+          padding: 10px 24px;
+          border-radius: 10px;
+          border: none;
+          background: var(--accent);
+          color: white;
+          font-weight: 600;
+          font-size: 0.95rem;
+          cursor: pointer;
+          transition: opacity 0.2s;
+          width: 100%;
+        }
+        .validate-multi-btn:hover:not(:disabled) {
+          opacity: 0.9;
+        }
+        .validate-multi-btn:disabled {
+          opacity: 0.4;
           cursor: default;
         }
         .option-letter {
