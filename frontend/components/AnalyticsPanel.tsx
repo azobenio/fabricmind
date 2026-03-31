@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
-import { X, MessageSquare, FolderOpen, Flame, Tag, BarChart3, Globe, Users, ThumbsUp, ThumbsDown } from "lucide-react";
+import { X, MessageSquare, FolderOpen, Flame, Tag, BarChart3, Globe, Users, ThumbsUp, ThumbsDown, Eye } from "lucide-react";
 import { getAnalytics } from "@/lib/storage";
 import { getGlobalAnalytics, GlobalAnalytics } from "@/lib/api";
 
@@ -151,7 +151,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
                 </div>
               ) : globalData ? (
                 <>
-                  <div className="stat-grid four">
+                  <div className="stat-grid five">
                     <div className="stat-card">
                       <div className="stat-icon questions">
                         <MessageSquare size={18} />
@@ -165,6 +165,13 @@ export function AnalyticsPanel({ open, onClose }: Props) {
                       </div>
                       <div className="stat-value">{globalData.total_users}</div>
                       <div className="stat-label">Unique Users</div>
+                    </div>
+                    <div className="stat-card">
+                      <div className="stat-icon visitors-today">
+                        <Eye size={18} />
+                      </div>
+                      <div className="stat-value">{globalData.visitors_today}</div>
+                      <div className="stat-label">Today</div>
                     </div>
                     <div className="stat-card">
                       <div className="stat-icon feedback-up">
@@ -514,9 +521,13 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           background: #818cf8;
         }
 
-        /* ── 4-column grid for global ── */
-        .stat-grid.four {
-          grid-template-columns: repeat(4, 1fr);
+        /* ── 5-column grid for global ── */
+        .stat-grid.five {
+          grid-template-columns: repeat(5, 1fr);
+        }
+        .stat-icon.visitors-today {
+          background: rgba(56, 189, 248, 0.15);
+          color: #38bdf8;
         }
         .stat-icon.feedback-up {
           background: rgba(34, 197, 94, 0.15);
@@ -549,8 +560,13 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           to { transform: rotate(360deg); }
         }
 
-        @media (max-width: 500px) {
-          .stat-grid.four {
+        @media (max-width: 600px) {
+          .stat-grid.five {
+            grid-template-columns: repeat(3, 1fr);
+          }
+        }
+        @media (max-width: 400px) {
+          .stat-grid.five {
             grid-template-columns: repeat(2, 1fr);
           }
         }

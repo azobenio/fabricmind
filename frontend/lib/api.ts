@@ -255,6 +255,7 @@ export function trackEvent(
 export interface GlobalAnalytics {
   total_questions: number;
   total_users: number;
+  visitors_today: number;
   total_feedback_up: number;
   total_feedback_down: number;
   questions_per_day: { date: string; count: number }[];

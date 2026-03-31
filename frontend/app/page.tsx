@@ -5,7 +5,7 @@ import { ChatWindow } from "@/components/ChatWindow";
 import { FilterSidebar } from "@/components/FilterSidebar";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { InstallButton } from "@/components/InstallButton";
-import { warmUpServer } from "@/lib/api";
+import { warmUpServer, trackEvent } from "@/lib/api";
 import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X, Settings, BarChart3, GraduationCap } from "lucide-react";
 import { FabricMindLogo } from "@/components/FabricMindLogo";
 import { ConstellationBackground } from "@/components/ConstellationBackground";
@@ -30,9 +30,12 @@ export default function Home() {
   const [quizCertification, setQuizCertification] = useState<"DP-600" | "DP-700">("DP-600");
   const { t } = useLanguage();
 
-  // Warm up the API on first load
+  // Warm up the API on first load + track visit
   useEffect(() => {
-    warmUpServer().then((ok) => setServerStatus(ok ? "ready" : "error"));
+    warmUpServer().then((ok) => {
+      setServerStatus(ok ? "ready" : "error");
+      if (ok) trackEvent("visit");
+    });
   }, []);
 
   // Open sidebar by default on desktop

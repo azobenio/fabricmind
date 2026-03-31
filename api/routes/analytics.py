@@ -82,6 +82,19 @@ async def get_global_analytics(x_admin_key: str | None = Header(None)):
                 unique_fingerprints.add(row.get("fingerprint", ""))
         total_users = len(unique_fingerprints)
 
+        # Visitors today (unique fingerprints with event='visit' today)
+        today_start = datetime.utcnow().strftime("%Y-%m-%dT00:00:00")
+        today_result = supabase.table("analytics_events") \
+            .select("fingerprint") \
+            .eq("event", "visit") \
+            .gte("created_at", today_start) \
+            .execute()
+        today_fingerprints = set()
+        if today_result.data:
+            for row in today_result.data:
+                today_fingerprints.add(row.get("fingerprint", ""))
+        visitors_today = len(today_fingerprints)
+
         # Feedback counts
         fb_up = supabase.table("chat_feedback") \
             .select("id", count="exact") \
@@ -152,6 +165,7 @@ async def get_global_analytics(x_admin_key: str | None = Header(None)):
         return GlobalAnalyticsResponse(
             total_questions=total_questions,
             total_users=total_users,
+            visitors_today=visitors_today,
             total_feedback_up=fb_up.count or 0,
             total_feedback_down=fb_down.count or 0,
             questions_per_day=questions_per_day,

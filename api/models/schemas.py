@@ -52,6 +52,7 @@ class AnalyticsEvent(BaseModel):
 class GlobalAnalyticsResponse(BaseModel):
     total_questions: int = 0
     total_users: int = 0
+    visitors_today: int = 0
     total_feedback_up: int = 0
     total_feedback_down: int = 0
     questions_per_day: list[dict] = []
