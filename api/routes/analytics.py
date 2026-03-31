@@ -63,6 +63,8 @@ async def get_global_analytics(x_admin_key: str | None = Header(None)):
     """
     verify_admin_key(x_admin_key)
     try:
+        supabase = get_supabase()
+
         # Total questions (event = "question")
         q_result = supabase.table("analytics_events") \
             .select("id", count="exact") \
