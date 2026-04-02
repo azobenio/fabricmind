@@ -17,6 +17,7 @@ import { MessageBubble } from "./MessageBubble";
 import { VoiceInput } from "./VoiceInput";
 import { Send, ArrowRight, Sparkles, Database, BookOpen, Workflow } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
+import { ProviderBadge } from "./ProviderBadge";
 import { useLanguage } from "@/lib/i18n";
 
 function SuggestionIcon({ type, size = 16 }: { type: string; size?: number }) {
@@ -521,7 +522,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           </button>
         </div>
         <p className="input-footer">
-          {t("input.footer")}
+          {t("input.footer")} · <ProviderBadge variant="footer" />
         </p>
       </div>
 

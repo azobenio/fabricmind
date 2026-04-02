@@ -252,6 +252,25 @@ export function trackEvent(
   }
 }
 
+// ---------- Provider info ----------
+
+export interface ProviderInfo {
+  active_provider: string | null;
+  active_model: string | null;
+  available_providers: { name: string; model: string }[];
+  message: string;
+}
+
+export async function fetchProviderInfo(): Promise<ProviderInfo | null> {
+  try {
+    const resp = await fetch(`${API_URL}/providers/info`);
+    if (!resp.ok) return null;
+    return resp.json();
+  } catch {
+    return null;
+  }
+}
+
 export interface GlobalAnalytics {
   total_questions: number;
   total_users: number;

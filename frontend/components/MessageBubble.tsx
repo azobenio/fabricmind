@@ -7,6 +7,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { User, ThumbsUp, ThumbsDown, Copy, Check, Download, Bookmark, BookmarkCheck } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
+import { ProviderBadge } from "./ProviderBadge";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { CodeBlock } from "./CodeBlock";
 import { useLanguage } from "@/lib/i18n";
@@ -88,6 +89,11 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         {role === "user" ? <User size={16} /> : <FabricMindLogo size={20} />}
       </div>
       <div className="message-body">
+        {role === "assistant" && !isLoading && (
+          <div className="provider-row">
+            <ProviderBadge variant="inline" />
+          </div>
+        )}
         {isLoading ? (
           <div className="loading-state">
             <div className="loading-dots">
@@ -293,6 +299,9 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         .message-body {
           flex: 1;
           min-width: 0;
+        }
+        .provider-row {
+          margin-bottom: 6px;
         }
         .message-content {
           line-height: 1.7;
