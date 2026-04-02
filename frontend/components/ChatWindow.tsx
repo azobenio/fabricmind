@@ -18,6 +18,7 @@ import { VoiceInput } from "./VoiceInput";
 import { Send, ArrowRight, Sparkles, Database, BookOpen, Workflow } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
 import { ProviderBadge } from "./ProviderBadge";
+import { ProviderSelector } from "./ProviderSelector";
 import { useLanguage } from "@/lib/i18n";
 
 function SuggestionIcon({ type, size = 16 }: { type: string; size?: number }) {
@@ -50,6 +51,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(sessionId);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -302,7 +304,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           }
 
           // Fallback: try non-streaming endpoint
-          sendMessage(message, category, history)
+          sendMessage(message, category, history, selectedProvider)
             .then((response) => {
               setMessages((prev) =>
                 prev.map((m) =>
@@ -345,7 +347,8 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
               );
             });
         },
-      }
+      },
+      selectedProvider
     );
   }
 
@@ -512,6 +515,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
             rows={1}
             disabled={loading}
           />
+          <ProviderSelector value={selectedProvider} onChange={setSelectedProvider} />
           <VoiceInput onTranscript={handleVoiceTranscript} disabled={loading} />
           <button
             className="send-btn"

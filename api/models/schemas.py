@@ -21,6 +21,7 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=5000)
     category: Optional[str] = Field(default=None, max_length=100)
     history: list[HistoryMessage] = Field(default=[], max_length=50)
+    provider: Optional[str] = Field(default=None, pattern="^(openai|anthropic|google)$")
 
 
 class ChatResponse(BaseModel):

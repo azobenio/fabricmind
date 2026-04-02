@@ -52,6 +52,7 @@ async def chat(request: Request, chat_request: ChatRequest):
         query=chat_request.message,
         chunks=top_chunks,
         conversation_history=history,
+        preferred_provider=chat_request.provider,
     )
 
     # Format sources
@@ -112,6 +113,7 @@ async def chat_stream(request: Request, chat_request: ChatRequest):
             query=chat_request.message,
             chunks=top_chunks,
             conversation_history=history,
+            preferred_provider=chat_request.provider,
         ):
             yield sse_chunk
 

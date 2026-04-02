@@ -66,6 +66,7 @@ async def generate_answer(
     query: str,
     chunks: list[dict],
     conversation_history: list[dict] | None = None,
+    preferred_provider: str | None = None,
 ) -> tuple[str, list[str]]:
     """Generate an answer using the provider router with hook pipeline."""
     # --- Pre-hooks ---
@@ -105,7 +106,7 @@ Question: {query}"""
     messages.append({"role": "user", "content": user_message})
 
     # --- Provider Router (with automatic fallback) ---
-    raw = await provider_router.generate(messages)
+    raw = await provider_router.generate(messages, preferred_provider=preferred_provider)
 
     if not raw:
         raw = "I could not generate an answer."
@@ -246,6 +247,7 @@ async def generate_answer_stream(
     query: str,
     chunks: list[dict],
     conversation_history: list[dict] | None = None,
+    preferred_provider: str | None = None,
 ) -> AsyncGenerator[str, None]:
     """Stream answer tokens using SSE format.
 
@@ -288,7 +290,7 @@ Question: {query}"""
 
     try:
         # Use provider router for streaming (with automatic fallback)
-        async for token in provider_router.generate_stream(messages):
+        async for token in provider_router.generate_stream(messages, preferred_provider=preferred_provider):
             accumulated += token
 
             # Don't stream the FOLLOW_UP line — buffer it

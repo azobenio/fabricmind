@@ -339,16 +339,28 @@ class ProviderRouter:
         """Get list of currently available providers."""
         return [p for p in self.providers if p.is_available]
 
+    def _ordered_providers(self, preferred: str | None = None) -> list[LLMProvider]:
+        """Get providers ordered with preferred first, then fallbacks."""
+        available = self.get_available_providers()
+        if not preferred:
+            return available
+
+        # Put preferred provider first, keep others as fallbacks
+        preferred_list = [p for p in available if p.name == preferred]
+        others = [p for p in available if p.name != preferred]
+        return preferred_list + others
+
     async def generate(
         self,
         messages: list[dict],
         temperature: float | None = None,
         max_tokens: int | None = None,
+        preferred_provider: str | None = None,
     ) -> str:
         """Generate with automatic fallback across providers."""
         errors = []
 
-        for provider in self.get_available_providers():
+        for provider in self._ordered_providers(preferred_provider):
             try:
                 logger.info(f"Trying provider: {provider.name} ({provider.config.model})")
                 result = await provider.generate(messages, temperature, max_tokens)
@@ -366,11 +378,12 @@ class ProviderRouter:
         messages: list[dict],
         temperature: float | None = None,
         max_tokens: int | None = None,
+        preferred_provider: str | None = None,
     ) -> AsyncGenerator[str, None]:
         """Stream with automatic fallback across providers."""
         errors = []
 
-        for provider in self.get_available_providers():
+        for provider in self._ordered_providers(preferred_provider):
             try:
                 logger.info(f"Streaming via: {provider.name} ({provider.config.model})")
                 async for token in provider.generate_stream(messages, temperature, max_tokens):

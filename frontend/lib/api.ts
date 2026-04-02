@@ -47,7 +47,8 @@ export interface Category {
 export async function sendMessage(
   message: string,
   category: string | null,
-  history: { role: string; content: string }[] = []
+  history: { role: string; content: string }[] = [],
+  provider: string | null = null
 ): Promise<ChatResponse> {
   const resp = await fetch(`${API_URL}/chat`, {
     method: "POST",
@@ -56,6 +57,7 @@ export async function sendMessage(
       message,
       category,
       history,
+      ...(provider && { provider }),
     }),
   });
   if (!resp.ok) {
@@ -79,14 +81,15 @@ export function sendMessageStream(
     onSuggestions: (suggestions: string[]) => void;
     onDone: () => void;
     onError: (error: string) => void;
-  }
+  },
+  provider: string | null = null
 ): AbortController {
   const controller = new AbortController();
 
   fetch(`${API_URL}/chat/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, category, history }),
+    body: JSON.stringify({ message, category, history, ...(provider && { provider }) }),
     signal: controller.signal,
   })
     .then(async (resp) => {
