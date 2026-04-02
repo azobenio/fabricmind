@@ -109,7 +109,7 @@ class OpenAIProvider(LLMProvider):
                 name="openai",
                 model=os.environ.get("OPENAI_MODEL", "gpt-4o"),
                 api_key=os.environ.get("OPENAI_API_KEY", ""),
-                priority=10,
+                priority=5,  # Fallback — paid tier
             )
         super().__init__(config)
 
@@ -151,7 +151,7 @@ class AnthropicProvider(LLMProvider):
                 name="anthropic",
                 model=os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-20250514"),
                 api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
-                priority=5,
+                priority=3,  # Secondary fallback — limited free credits
             )
         super().__init__(config)
         self._client = None
@@ -220,7 +220,7 @@ class GoogleProvider(LLMProvider):
                 name="google",
                 model=os.environ.get("GOOGLE_MODEL", "gemini-2.0-flash"),
                 api_key=os.environ.get("GOOGLE_API_KEY", ""),
-                priority=3,
+                priority=10,  # Primary — free tier (15 RPM, 1M tokens/day)
             )
         super().__init__(config)
         self._client = None

@@ -98,6 +98,22 @@ async def providers_status():
     return provider_router.get_status()
 
 
+@app.get("/providers/info")
+async def providers_info():
+    """Public endpoint: show which LLM providers power FabricMind."""
+    from api.services.providers import router as provider_router
+    available = provider_router.get_available_providers()
+    return {
+        "active_provider": available[0].name if available else None,
+        "active_model": available[0].config.model if available else None,
+        "available_providers": [
+            {"name": p.name, "model": p.config.model}
+            for p in available
+        ],
+        "message": "FabricMind uses multiple AI providers with automatic fallback for reliability.",
+    }
+
+
 @app.get("/tools")
 async def tools_list():
     """List available Fabric tools/actions."""
