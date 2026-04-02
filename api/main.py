@@ -78,4 +78,41 @@ async def add_security_headers(request: Request, call_next):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "fabricmind"}
+    """Health check with provider and tool status."""
+    from api.services.providers import router as provider_router
+    from api.services.tools import manifest as tool_manifest
+
+    return {
+        "status": "ok",
+        "service": "fabricmind",
+        "version": "2.0.0",
+        "providers": provider_router.get_status(),
+        "tools": tool_manifest.get_status(),
+    }
+
+
+@app.get("/providers")
+async def providers_status():
+    """Get LLM provider status and metrics."""
+    from api.services.providers import router as provider_router
+    return provider_router.get_status()
+
+
+@app.get("/tools")
+async def tools_list():
+    """List available Fabric tools/actions."""
+    from api.services.tools import manifest as tool_manifest
+    tools = tool_manifest.list_tools()
+    return {
+        "tools": [
+            {
+                "name": t.name,
+                "description": t.description,
+                "category": t.category,
+                "requires_auth": t.requires_auth,
+                "parameters": t.parameters,
+            }
+            for t in tools
+        ],
+        "categories": tool_manifest.get_categories(),
+    }

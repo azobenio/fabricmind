@@ -1,19 +1,24 @@
 """
 FabricMind — LLM service for answer generation.
-Uses GPT-4o with RAG context to produce cited answers.
+Uses provider abstraction with RAG context to produce cited answers.
 Supports both batch and streaming (SSE) modes.
+Integrates hook pipeline and tool manifest.
 """
 
 import os
 import json
+import logging
 from collections.abc import AsyncGenerator
 
 from dotenv import load_dotenv
-from openai import AsyncOpenAI
+
+from api.services.providers import router as provider_router
+from api.services.hooks import default_pipeline, HookRejectError
+from api.services.tools import manifest as tool_manifest
 
 load_dotenv()
 
-openai_client = AsyncOpenAI(api_key=os.environ.get("OPENAI_API_KEY", ""))
+logger = logging.getLogger("fabricmind.llm")
 
 SYSTEM_PROMPT = """You are FabricMind, an expert AI assistant specialized in Microsoft Fabric documentation.
 
@@ -27,7 +32,15 @@ Rules:
 - Answer in the same language as the user's question.
 - At the very end of your answer, on a NEW line, provide exactly 3 short follow-up questions the user might want to ask next, formatted as:
   FOLLOW_UP: question 1 | question 2 | question 3
-  The follow-up questions should be in the same language as the user's question, relevant to the topic discussed, and help the user explore deeper."""
+  The follow-up questions should be in the same language as the user's question, relevant to the topic discussed, and help the user explore deeper.
+
+{tool_context}"""
+
+
+def get_system_prompt() -> str:
+    """Build system prompt with dynamic tool context."""
+    tool_context = tool_manifest.get_tool_descriptions_for_llm()
+    return SYSTEM_PROMPT.format(tool_context=tool_context)
 
 
 def build_context(chunks: list[dict]) -> str:
@@ -54,10 +67,23 @@ async def generate_answer(
     chunks: list[dict],
     conversation_history: list[dict] | None = None,
 ) -> tuple[str, list[str]]:
-    """Generate an answer using GPT-4o with RAG context."""
+    """Generate an answer using the provider router with hook pipeline."""
+    # --- Pre-hooks ---
+    hook_context = {"chunks_count": len(chunks)}
+    try:
+        query, hook_context = await default_pipeline.run_pre_hooks(query, hook_context)
+    except HookRejectError as e:
+        return str(e), []
+
+    # Detect tool intent
+    tool_intent = tool_manifest.detect_tool_intent(query)
+    if tool_intent:
+        hook_context["tool_intent"] = tool_intent
+        logger.info(f"Tool intent detected: {tool_intent}")
+
     context = build_context(chunks)
 
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages = [{"role": "system", "content": get_system_prompt()}]
 
     # Add conversation history (last 6 messages for context window management)
     if conversation_history:
@@ -78,14 +104,22 @@ Question: {query}"""
 
     messages.append({"role": "user", "content": user_message})
 
-    response = await openai_client.chat.completions.create(
-        model="gpt-4o",
-        messages=messages,
-        temperature=0.1,
-        max_tokens=1500,
+    # --- Provider Router (with automatic fallback) ---
+    raw = await provider_router.generate(messages)
+
+    if not raw:
+        raw = "I could not generate an answer."
+
+    # --- Post-hooks ---
+    raw, hook_context = await default_pipeline.run_post_hooks(raw, hook_context)
+
+    logger.info(
+        f"Answer generated | provider: {provider_router.get_available_providers()[0].name if provider_router.get_available_providers() else 'none'} "
+        f"| quality: {hook_context.get('quality_score', 'N/A')} "
+        f"| citations: {hook_context.get('citation_count', 'N/A')} "
+        f"| latency: {hook_context.get('latency_ms', 'N/A')}ms"
     )
 
-    raw = response.choices[0].message.content or "I could not generate an answer."
     return parse_answer_and_suggestions(raw)
 
 
@@ -181,8 +215,8 @@ Topic for {certification} quiz questions: {topic}
 
 Generate {count} {difficulty}-level multiple-choice questions in {language_name}."""
 
-    response = await openai_client.chat.completions.create(
-        model="gpt-4o",
+    # Use provider router for quiz generation too
+    raw = await provider_router.generate(
         messages=[
             {"role": "system", "content": system},
             {"role": "user", "content": user_message},
@@ -190,8 +224,6 @@ Generate {count} {difficulty}-level multiple-choice questions in {language_name}
         temperature=0.4,
         max_tokens=3000,
     )
-
-    raw = response.choices[0].message.content or "[]"
 
     # Extract JSON from response (handle markdown code blocks)
     if "```json" in raw:
@@ -222,9 +254,18 @@ async def generate_answer_stream(
       event: suggestions\\ndata: {"suggestions": [...]}\\n\\n
       event: done\\ndata: {}\\n\\n
     """
+    # --- Pre-hooks ---
+    hook_context = {"chunks_count": len(chunks)}
+    try:
+        query, hook_context = await default_pipeline.run_pre_hooks(query, hook_context)
+    except HookRejectError as e:
+        yield f"event: token\ndata: {json.dumps({'token': str(e)})}\n\n"
+        yield f"event: done\ndata: {{}}\n\n"
+        return
+
     context = build_context(chunks)
 
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages = [{"role": "system", "content": get_system_prompt()}]
 
     if conversation_history:
         for msg in conversation_history[-6:]:
@@ -246,37 +287,24 @@ Question: {query}"""
     accumulated = ""
 
     try:
-        stream = await openai_client.chat.completions.create(
-            model="gpt-4o",
-            messages=messages,
-            temperature=0.1,
-            max_tokens=1500,
-            stream=True,
-        )
+        # Use provider router for streaming (with automatic fallback)
+        async for token in provider_router.generate_stream(messages):
+            accumulated += token
 
-        async for chunk in stream:
-            delta = chunk.choices[0].delta
-            if delta.content:
-                token = delta.content
-                accumulated += token
-
-                # Don't stream the FOLLOW_UP line — buffer it
-                if "FOLLOW_UP:" not in accumulated:
-                    yield f"event: token\ndata: {json.dumps({'token': token})}\n\n"
-                else:
-                    # We've hit the FOLLOW_UP marker — stop streaming tokens
-                    # Send whatever was before FOLLOW_UP that hasn't been sent yet
-                    before_marker = accumulated.rsplit("FOLLOW_UP:", 1)[0]
-                    # The last token might contain part of FOLLOW_UP, skip it
-                    pass
+            # Don't stream the FOLLOW_UP line — buffer it
+            if "FOLLOW_UP:" not in accumulated:
+                yield f"event: token\ndata: {json.dumps({'token': token})}\n\n"
 
         # Parse final text for suggestions
         _, suggestions = parse_answer_and_suggestions(accumulated)
         if suggestions:
             yield f"event: suggestions\ndata: {json.dumps({'suggestions': suggestions})}\n\n"
 
+        # --- Post-hooks ---
+        accumulated, hook_context = await default_pipeline.run_post_hooks(accumulated, hook_context)
+
     except Exception as e:
-        print(f"[llm] streaming error: {e}")
+        logger.error(f"Streaming error: {e}")
         yield f"event: error\ndata: {json.dumps({'message': 'An error occurred while generating the answer. Please try again.'})}\n\n"
 
     yield f"event: done\ndata: {{}}\n\n"
