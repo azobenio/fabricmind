@@ -18,7 +18,7 @@
     </filter>
   </defs>
   <!-- Background -->
-  <rect width="32" height="32" rx="7" fill="#080a10"/>
+  <rect width="32" height="32" rx="7" fill="none"/>
   <!-- Stem -->
   <polygon points="14,6 17,6 13.5,26 10.5,26" fill="url(#stem)" opacity="0.95"/>
   <!-- Top bar -->
