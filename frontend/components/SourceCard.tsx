@@ -1,69 +1,111 @@
 "use client";
 
+import { useState } from "react";
 import { Source } from "@/lib/api";
-import { ExternalLink, FileText } from "lucide-react";
+import { ExternalLink, FileText, ChevronDown, ChevronUp } from "lucide-react";
 
 interface Props {
   source: Source;
   index: number;
 }
 
-export function SourceCard({ source, index }: Props) {
+function ConfidenceBar({ score }: { score: number }) {
+  const pct = Math.round(score * 100);
+  const color = pct >= 80 ? "#00be8c" : pct >= 60 ? "#f59e0b" : "#f87171";
+  const label = pct >= 80 ? "Élevé" : pct >= 60 ? "Moyen" : "Faible";
   return (
-    <a
-      href={source.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="source-card"
-    >
-      <span className="source-index">
-        <FileText size={12} />
-        <span>{index}</span>
-      </span>
-      <div className="source-info">
-        <span className="source-title">{source.title}</span>
-        {source.heading && (
-          <span className="source-heading">&rsaquo; {source.heading}</span>
-        )}
-        <span className="source-meta">
-          <span className="source-category">{source.category}</span>
-          {source.score > 0 && (
-            <span className="source-score">
-              {(source.score * 100).toFixed(0)}% match
-            </span>
-          )}
-        </span>
+    <div className="confidence">
+      <div className="confidence-bar-bg">
+        <div className="confidence-bar-fill" style={{ width: `${pct}%`, background: color }} />
       </div>
-      <span className="source-link-icon">
-        <ExternalLink size={14} />
-      </span>
+      <span className="confidence-label" style={{ color }}>{pct}% · {label}</span>
+      <style jsx>{`
+        .confidence { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+        .confidence-bar-bg {
+          flex: 1; height: 4px; background: rgba(255,255,255,0.08);
+          border-radius: 4px; overflow: hidden;
+        }
+        .confidence-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+        .confidence-label { font-size: 0.65rem; font-weight: 600; white-space: nowrap; }
+      `}</style>
+    </div>
+  );
+}
+
+export function SourceCard({ source, index }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const hasSnippet = Boolean(source.snippet);
+
+  return (
+    <div className="source-card">
+      <div className="source-main" onClick={() => hasSnippet && setExpanded((v) => !v)}>
+        <span className="source-index">
+          <FileText size={12} />
+          <span>{index}</span>
+        </span>
+        <div className="source-info">
+          <span className="source-title">{source.title}</span>
+          {source.heading && (
+            <span className="source-heading">&rsaquo; {source.heading}</span>
+          )}
+          <div className="source-meta">
+            <span className="source-category">{source.category}</span>
+          </div>
+          {source.score > 0 && <ConfidenceBar score={source.score} />}
+        </div>
+        <div className="source-actions">
+          {hasSnippet && (
+            <button className="source-expand-btn" aria-label="Aperçu">
+              {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+          )}
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="source-link-btn"
+            aria-label="Ouvrir la source"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ExternalLink size={14} />
+          </a>
+        </div>
+      </div>
+
+      {expanded && hasSnippet && (
+        <div className="source-snippet">
+          <p className="snippet-text">{source.snippet}</p>
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="snippet-link"
+          >
+            Lire la documentation complète →
+          </a>
+        </div>
+      )}
 
       <style jsx>{`
         .source-card {
-          display: flex;
-          align-items: flex-start;
-          gap: 12px;
-          padding: 12px 14px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
           border-radius: 12px;
           margin-bottom: 6px;
-          text-decoration: none;
-          color: var(--text-primary);
-          transition: border-color 0.25s var(--ease-out-expo),
-                      background 0.25s,
-                      transform 0.25s var(--ease-spring),
-                      box-shadow 0.25s;
+          overflow: hidden;
+          transition: border-color 0.25s, box-shadow 0.25s;
           animation: fadeIn 0.3s var(--ease-out-expo) both;
         }
         .source-card:hover {
           border-color: var(--accent);
-          background: var(--accent-dim);
-          transform: translateY(-2px);
           box-shadow: var(--accent-glow);
         }
-        .source-card:active {
-          transform: translateY(0) scale(0.99);
+        .source-main {
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 12px 14px;
+          cursor: ${hasSnippet ? "pointer" : "default"};
         }
         .source-index {
           display: flex;
@@ -78,7 +120,8 @@ export function SourceCard({ source, index }: Props) {
           padding: 6px 8px;
           border-radius: 8px;
           margin-top: 2px;
-          transition: background 0.25s, color 0.25s;
+          flex-shrink: 0;
+          transition: background 0.2s, color 0.2s;
         }
         .source-card:hover .source-index {
           background: var(--accent);
@@ -97,6 +140,7 @@ export function SourceCard({ source, index }: Props) {
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          color: var(--text-primary);
         }
         .source-heading {
           font-size: 0.8rem;
@@ -115,22 +159,56 @@ export function SourceCard({ source, index }: Props) {
           border-radius: 6px;
           font-weight: 500;
         }
-        .source-score {
-          font-size: 0.7rem;
-          color: var(--text-secondary);
-        }
-        .source-link-icon {
-          color: var(--text-secondary);
-          opacity: 0;
-          transition: opacity 0.2s, color 0.2s;
-          margin-top: 2px;
+        .source-actions {
+          display: flex;
+          align-items: center;
+          gap: 6px;
           flex-shrink: 0;
+          margin-top: 2px;
         }
-        .source-card:hover .source-link-icon {
-          opacity: 1;
+        .source-expand-btn, .source-link-btn {
+          background: none;
+          border: 1px solid var(--border);
+          color: var(--text-secondary);
+          cursor: pointer;
+          padding: 4px 6px;
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          text-decoration: none;
+          transition: color 0.15s, border-color 0.15s, background 0.15s;
+        }
+        .source-expand-btn:hover, .source-link-btn:hover {
           color: var(--accent);
+          border-color: var(--accent);
+          background: var(--accent-dim);
+        }
+        .source-snippet {
+          border-top: 1px solid var(--border);
+          padding: 12px 14px 14px;
+          background: rgba(0, 0, 0, 0.2);
+          animation: slideDown 0.2s ease;
+        }
+        @keyframes slideDown {
+          from { opacity: 0; transform: translateY(-4px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .snippet-text {
+          font-size: 0.82rem;
+          line-height: 1.6;
+          color: var(--text-secondary);
+          margin: 0 0 10px 0;
+        }
+        .snippet-link {
+          font-size: 0.78rem;
+          color: var(--accent);
+          text-decoration: none;
+          font-weight: 500;
+        }
+        .snippet-link:hover {
+          text-decoration: underline;
         }
       `}</style>
-    </a>
+    </div>
   );
 }

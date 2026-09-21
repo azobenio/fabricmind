@@ -27,6 +27,7 @@ export interface Source {
   category: string;
   heading: string;
   score: number;
+  snippet: string;
 }
 
 export interface ChatResponse {

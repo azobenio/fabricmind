@@ -10,6 +10,7 @@ class Source(BaseModel):
     category: str
     heading: str = ""
     score: float = 0.0
+    snippet: str = ""
 
 
 class HistoryMessage(BaseModel):

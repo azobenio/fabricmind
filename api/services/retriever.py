@@ -56,12 +56,16 @@ def format_sources(chunks: list[dict]) -> list[Source]:
             continue
         seen_urls.add(url)
 
+        raw_content = chunk.get("content", "")
+        snippet = raw_content[:280].rsplit(" ", 1)[0] + "…" if len(raw_content) > 280 else raw_content
+
         sources.append(Source(
             title=chunk.get("doc_title", "Unknown"),
             url=url,
             category=chunk.get("doc_category", "General"),
             heading=chunk.get("heading", ""),
             score=round(chunk.get("rerank_score", chunk.get("score", 0)), 3),
+            snippet=snippet,
         ))
 
     return sources
