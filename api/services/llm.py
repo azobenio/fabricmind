@@ -29,6 +29,29 @@ Rules:
 - Be concise but thorough. Use bullet points for lists.
 - Include code examples from the documentation when relevant.
 - When explaining architectures, data flows, or multi-step processes, include a Mermaid diagram in a ```mermaid code block to visualize the concept.
+- For Microsoft Fabric architecture diagrams, use `graph TD` with subgraphs to group related services. Example structure for a Fabric architecture:
+  ```mermaid
+  graph TD
+    subgraph Sources["🗃️ Data Sources"]
+      S1[Azure SQL] & S2[REST APIs] & S3[Files / ADLS]
+    end
+    subgraph Ingestion["⚙️ Data Factory"]
+      P1[Pipelines] & P2[Dataflows Gen2]
+    end
+    subgraph OneLake["🏠 OneLake — Unified Storage"]
+      LH[Lakehouse\nDelta / Parquet] & WH[Data Warehouse\nSQL Analytics]
+    end
+    subgraph Analytics["📊 Analytics & AI"]
+      NB[Spark Notebooks\nData Engineering] & ML[ML Models\nData Science] & RT[Eventhouse\nReal-Time Analytics]
+    end
+    subgraph BI["📈 Power BI"]
+      SM[Semantic Model] & RPT[Reports & Dashboards]
+    end
+    Sources --> Ingestion --> OneLake --> Analytics --> BI
+    OneLake --> BI
+  ```
+- Adapt the diagram to the specific topic: show only the relevant components, add labels, and use subgraphs to group logically related services.
+- Prefer `graph TD` (top-down) for architecture overviews and `graph LR` (left-right) for data flow pipelines.
 - Answer in the same language as the user's question.
 - At the very end of your answer, on a NEW line, provide exactly 3 short follow-up questions the user might want to ask next, formatted as:
   FOLLOW_UP: question 1 | question 2 | question 3
