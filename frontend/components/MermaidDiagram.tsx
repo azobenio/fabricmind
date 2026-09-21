@@ -56,19 +56,27 @@ export function MermaidDiagram({ chart }: Props) {
           themeVariables: {
             primaryColor: "#00be8c",
             primaryTextColor: "#e4e4ed",
-            primaryBorderColor: "#2a2a3e",
+            primaryBorderColor: "#00be8c",
             lineColor: "#9494a8",
             secondaryColor: "#1a1a2e",
             tertiaryColor: "#12121a",
             background: "#12121a",
             mainBkg: "#1a1a2e",
             nodeBorder: "#00be8c",
-            clusterBkg: "#12121a",
-            titleColor: "#e4e4ed",
+            clusterBkg: "#0d1117",
+            clusterBorder: "#2a2a3e",
+            titleColor: "#00be8c",
             edgeLabelBackground: "#12121a",
+            nodeTextColor: "#e4e4ed",
           },
           fontFamily: "Inter, sans-serif",
-          fontSize: 13,
+          fontSize: 15,
+          flowchart: {
+            useMaxWidth: false,
+            htmlLabels: true,
+            curve: "basis",
+            padding: 20,
+          },
         });
 
         const sanitized = sanitizeChart(chart);
@@ -195,6 +203,10 @@ export function MermaidDiagram({ chart }: Props) {
   // Success: render SVG
   return (
     <div className="mermaid-container">
+      <div className="mermaid-header">
+        <span className="mermaid-label">diagram</span>
+        <span className="mermaid-hint">← scroll →</span>
+      </div>
       <div
         ref={containerRef}
         className="mermaid-svg"
@@ -202,24 +214,48 @@ export function MermaidDiagram({ chart }: Props) {
       />
       <style jsx>{`
         .mermaid-container {
-          margin: 12px 0;
-          padding: 16px;
-          background: var(--bg-tertiary);
+          margin: 16px 0;
+          background: #0d1117;
           border: 1px solid var(--border);
           border-radius: 12px;
-          overflow-x: auto;
+          overflow: hidden;
           transition: border-color 0.2s;
         }
         .mermaid-container:hover {
           border-color: var(--accent);
         }
-        .mermaid-svg {
+        .mermaid-header {
           display: flex;
-          justify-content: center;
+          align-items: center;
+          justify-content: space-between;
+          padding: 6px 14px;
+          background: rgba(0, 0, 0, 0.4);
+          border-bottom: 1px solid var(--border);
+        }
+        .mermaid-label {
+          font-size: 0.7rem;
+          font-weight: 600;
+          color: var(--accent);
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+        .mermaid-hint {
+          font-size: 0.65rem;
+          color: var(--text-secondary);
+          opacity: 0.5;
+        }
+        .mermaid-svg {
+          padding: 20px 24px;
+          overflow-x: auto;
+          overflow-y: hidden;
+          min-height: 200px;
+          display: flex;
+          align-items: center;
         }
         .mermaid-svg :global(svg) {
-          max-width: 100%;
+          min-width: 600px;
           height: auto;
+          display: block;
         }
       `}</style>
     </div>
