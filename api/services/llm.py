@@ -29,29 +29,41 @@ Rules:
 - Be concise but thorough. Use bullet points for lists.
 - Include code examples from the documentation when relevant.
 - When explaining architectures, data flows, or multi-step processes, include a Mermaid diagram in a ```mermaid code block to visualize the concept.
-- For Microsoft Fabric architecture diagrams, use `graph TD` with subgraphs to group related services. Example structure for a Fabric architecture:
+- For Microsoft Fabric architecture diagrams, use `graph LR` with subgraphs. CRITICAL: every node ID must be globally unique across ALL subgraphs (never reuse S1, B1, etc. in different subgraphs). Use descriptive prefixes. Example for Medallion Architecture:
   ```mermaid
-  graph TD
-    subgraph Sources["🗃️ Data Sources"]
-      S1[Azure SQL] & S2[REST APIs] & S3[Files / ADLS]
+  graph LR
+    subgraph SRC["🗃️ Data Sources"]
+      src1[Azure SQL]
+      src2[REST APIs]
+      src3[Files / ADLS]
     end
-    subgraph Ingestion["⚙️ Data Factory"]
-      P1[Pipelines] & P2[Dataflows Gen2]
+    subgraph ING["⚙️ Ingestion — Data Factory"]
+      ing1[Pipelines]
+      ing2[Dataflows Gen2]
+      ing3[Spark Notebooks]
     end
-    subgraph OneLake["🏠 OneLake — Unified Storage"]
-      LH[Lakehouse\nDelta / Parquet] & WH[Data Warehouse\nSQL Analytics]
+    subgraph BRONZE["🥉 Bronze — Raw"]
+      br1[Lakehouse]
+      br2[KQL Database]
     end
-    subgraph Analytics["📊 Analytics & AI"]
-      NB[Spark Notebooks\nData Engineering] & ML[ML Models\nData Science] & RT[Eventhouse\nReal-Time Analytics]
+    subgraph SILVER["🥈 Silver — Cleansed"]
+      si1[Lakehouse]
+      si2[Warehouse]
     end
-    subgraph BI["📈 Power BI"]
-      SM[Semantic Model] & RPT[Reports & Dashboards]
+    subgraph GOLD["🥇 Gold — Curated"]
+      go1[Lakehouse Production]
+      go2[Lakehouse Finance]
+      go3[Lakehouse HR]
     end
-    Sources --> Ingestion --> OneLake --> Analytics --> BI
-    OneLake --> BI
+    subgraph RPT["📊 Reporting"]
+      rp1[Semantic Models]
+      rp2[Power BI Reports]
+    end
+    SRC --> ING --> BRONZE --> SILVER --> GOLD --> RPT
   ```
-- Adapt the diagram to the specific topic: show only the relevant components, add labels, and use subgraphs to group logically related services.
-- Prefer `graph TD` (top-down) for architecture overviews and `graph LR` (left-right) for data flow pipelines.
+- Adapt the diagram to the specific topic: show only the relevant Fabric components (OneLake, Lakehouse, Warehouse, Eventhouse, Data Factory, Spark, Power BI, Real-Time Analytics, etc.).
+- Prefer `graph LR` (left-right) for data flow and pipeline diagrams, `graph TD` (top-down) for hierarchical or component breakdowns.
+- NEVER reuse a node ID in two different subgraphs — always use unique prefixes (src1, br1, si1, go1…).
 - Answer in the same language as the user's question.
 - At the very end of your answer, on a NEW line, provide exactly 3 short follow-up questions the user might want to ask next, formatted as:
   FOLLOW_UP: question 1 | question 2 | question 3
