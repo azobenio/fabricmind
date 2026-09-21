@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 
 interface Props {
   chart: string;
@@ -40,6 +40,17 @@ export function MermaidDiagram({ chart }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState<string>("");
   const [error, setError] = useState<boolean>(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  const openFullscreen = useCallback(() => setFullscreen(true), []);
+  const closeFullscreen = useCallback(() => setFullscreen(false), []);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeFullscreen(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreen, closeFullscreen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -200,64 +211,180 @@ export function MermaidDiagram({ chart }: Props) {
     );
   }
 
+  const diagramContent = (isModal: boolean) => (
+    <div
+      ref={isModal ? undefined : containerRef}
+      className={isModal ? "mermaid-svg-modal" : "mermaid-svg"}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+
   // Success: render SVG
   return (
-    <div className="mermaid-container">
-      <div className="mermaid-header">
-        <span className="mermaid-label">diagram</span>
-        <span className="mermaid-hint">← scroll →</span>
+    <>
+      {fullscreen && (
+        <div className="mermaid-overlay" onClick={closeFullscreen}>
+          <div className="mermaid-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="mermaid-modal-header">
+              <span className="mermaid-label">diagram</span>
+              <button className="mermaid-close-btn" onClick={closeFullscreen} aria-label="Fermer">✕</button>
+            </div>
+            {diagramContent(true)}
+          </div>
+          <style jsx>{`
+            .mermaid-overlay {
+              position: fixed;
+              inset: 0;
+              background: rgba(0, 0, 0, 0.85);
+              z-index: 9999;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              padding: 24px;
+              backdrop-filter: blur(4px);
+            }
+            .mermaid-modal {
+              background: #0d1117;
+              border: 1px solid var(--accent);
+              border-radius: 16px;
+              overflow: hidden;
+              max-width: 95vw;
+              max-height: 90vh;
+              display: flex;
+              flex-direction: column;
+              box-shadow: 0 0 60px rgba(0, 190, 140, 0.15);
+            }
+            .mermaid-modal-header {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              padding: 10px 16px;
+              background: rgba(0, 0, 0, 0.5);
+              border-bottom: 1px solid var(--border);
+              flex-shrink: 0;
+            }
+            .mermaid-label {
+              font-size: 0.7rem;
+              font-weight: 600;
+              color: var(--accent);
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+            }
+            .mermaid-close-btn {
+              background: none;
+              border: none;
+              color: var(--text-secondary);
+              font-size: 1rem;
+              cursor: pointer;
+              padding: 2px 6px;
+              border-radius: 4px;
+              line-height: 1;
+            }
+            .mermaid-close-btn:hover {
+              color: var(--text-primary);
+              background: rgba(255,255,255,0.05);
+            }
+            .mermaid-svg-modal {
+              overflow: auto;
+              padding: 32px;
+              flex: 1;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            }
+            .mermaid-svg-modal :global(svg) {
+              max-width: none;
+              height: auto;
+              display: block;
+            }
+          `}</style>
+        </div>
+      )}
+
+      <div className="mermaid-container">
+        <div className="mermaid-header">
+          <span className="mermaid-label">diagram</span>
+          <div className="mermaid-actions">
+            <span className="mermaid-hint">← scroll →</span>
+            <button className="mermaid-expand-btn" onClick={openFullscreen} title="Agrandir le diagramme">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div
+          ref={containerRef}
+          className="mermaid-svg"
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+        <style jsx>{`
+          .mermaid-container {
+            margin: 16px 0;
+            background: #0d1117;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+          }
+          .mermaid-container:hover {
+            border-color: var(--accent);
+          }
+          .mermaid-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 14px;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid var(--border);
+          }
+          .mermaid-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+          }
+          .mermaid-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+          }
+          .mermaid-hint {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            opacity: 0.5;
+          }
+          .mermaid-expand-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 3px 6px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            transition: all 0.15s;
+          }
+          .mermaid-expand-btn:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+          }
+          .mermaid-svg {
+            padding: 20px 24px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+          }
+          .mermaid-svg :global(svg) {
+            min-width: 600px;
+            height: auto;
+            display: block;
+          }
+        `}</style>
       </div>
-      <div
-        ref={containerRef}
-        className="mermaid-svg"
-        dangerouslySetInnerHTML={{ __html: svg }}
-      />
-      <style jsx>{`
-        .mermaid-container {
-          margin: 16px 0;
-          background: #0d1117;
-          border: 1px solid var(--border);
-          border-radius: 12px;
-          overflow: hidden;
-          transition: border-color 0.2s;
-        }
-        .mermaid-container:hover {
-          border-color: var(--accent);
-        }
-        .mermaid-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 6px 14px;
-          background: rgba(0, 0, 0, 0.4);
-          border-bottom: 1px solid var(--border);
-        }
-        .mermaid-label {
-          font-size: 0.7rem;
-          font-weight: 600;
-          color: var(--accent);
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-        .mermaid-hint {
-          font-size: 0.65rem;
-          color: var(--text-secondary);
-          opacity: 0.5;
-        }
-        .mermaid-svg {
-          padding: 20px 24px;
-          overflow-x: auto;
-          overflow-y: hidden;
-          min-height: 200px;
-          display: flex;
-          align-items: center;
-        }
-        .mermaid-svg :global(svg) {
-          min-width: 600px;
-          height: auto;
-          display: block;
-        }
-      `}</style>
-    </div>
+    </>
   );
 }
