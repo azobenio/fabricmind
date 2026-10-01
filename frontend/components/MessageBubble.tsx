@@ -254,31 +254,61 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
       <style jsx>{`
         .message {
           display: flex;
-          gap: 14px;
-          padding: 18px 24px;
+          gap: 12px;
+          padding: 6px 24px;
           max-width: 900px;
           margin: 0 auto;
           width: 100%;
-          animation: fadeIn 0.35s var(--ease-out-expo) both;
         }
+
+        /* ── User message: right-aligned bubble ── */
         .message.user {
-          padding-bottom: 6px;
+          justify-content: flex-end;
+          animation: slideInRight 0.3s var(--ease-out-expo) both;
+          padding-top: 10px;
+          padding-bottom: 2px;
         }
+        .message.user .message-avatar {
+          display: none;
+        }
+        .message.user .message-body {
+          flex: 0 1 auto;
+          max-width: 72%;
+          background: var(--accent-gradient);
+          border-radius: 18px 18px 4px 18px;
+          padding: 11px 16px;
+          box-shadow: 0 2px 12px rgba(0, 190, 140, 0.2);
+        }
+        .message.user .message-content {
+          color: white;
+          font-size: 0.93rem;
+        }
+        .message.user .message-content :global(code) {
+          background: rgba(255, 255, 255, 0.2);
+          color: white;
+        }
+        .message.user .message-content :global(p) {
+          margin: 0;
+        }
+
+        /* ── Assistant message: left-aligned card ── */
         .message.assistant {
           background: var(--bg-secondary);
           border: 1px solid transparent;
           border-radius: 16px;
           margin-top: 4px;
           margin-bottom: 4px;
+          padding: 16px 20px;
           transition: border-color 0.3s;
+          animation: slideInLeft 0.3s var(--ease-out-expo) both;
         }
         .message.assistant:hover {
           border-color: var(--border);
         }
         .message-avatar {
-          width: 36px;
-          height: 36px;
-          min-width: 36px;
+          width: 34px;
+          height: 34px;
+          min-width: 34px;
           border-radius: 10px;
           display: flex;
           align-items: center;
@@ -286,10 +316,6 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
           color: white;
           flex-shrink: 0;
           margin-top: 2px;
-        }
-        .message.user .message-avatar {
-          background: var(--accent-gradient);
-          box-shadow: 0 2px 8px rgba(0, 190, 140, 0.2);
         }
         .message.assistant .message-avatar {
           background: var(--bg-tertiary);
@@ -305,7 +331,7 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         }
         .message-content {
           line-height: 1.7;
-          font-size: 0.95rem;
+          font-size: 0.93rem;
           color: var(--text-primary);
         }
         .message-content :global(code) {

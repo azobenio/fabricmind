@@ -15,7 +15,7 @@ import {
 } from "@/lib/storage";
 import { MessageBubble } from "./MessageBubble";
 import { VoiceInput } from "./VoiceInput";
-import { Send, ArrowRight, Sparkles, Database, BookOpen, Workflow } from "lucide-react";
+import { Send, ArrowRight, Sparkles, Database, BookOpen, Workflow, ChevronDown } from "lucide-react";
 import { FabricMindLogo } from "./FabricMindLogo";
 import { ProviderBadge } from "./ProviderBadge";
 import { ProviderSelector } from "./ProviderSelector";
@@ -53,8 +53,12 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
   const [loading, setLoading] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(sessionId);
+  const [showScrollBtn, setShowScrollBtn] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Track sessions we just created to avoid clearing in-flight messages
+  const justCreatedRef = useRef<string | null>(null);
   const { t, language } = useLanguage();
 
   // Build localized suggestions
@@ -70,6 +74,9 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     setCurrentSessionId(sessionId);
     if (!sessionId) {
       setMessages([]);
+    } else if (justCreatedRef.current === sessionId) {
+      // Session was just created by us in handleSend — keep in-flight messages
+      justCreatedRef.current = null;
     } else {
       const stored = getMessages(sessionId);
       if (stored.length > 0) {
@@ -88,10 +95,27 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
     }
   }, [sessionId]);
 
-  // Auto-scroll to bottom
+  // Auto-scroll to bottom (only when near bottom or new message added)
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const area = messagesAreaRef.current;
+    if (!area) return;
+    const distanceFromBottom = area.scrollHeight - area.scrollTop - area.clientHeight;
+    if (distanceFromBottom < 200) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages]);
+
+  // Show scroll-to-bottom button when user scrolls up
+  useEffect(() => {
+    const area = messagesAreaRef.current;
+    if (!area) return;
+    function onScroll() {
+      const distanceFromBottom = area!.scrollHeight - area!.scrollTop - area!.clientHeight;
+      setShowScrollBtn(distanceFromBottom > 150);
+    }
+    area.addEventListener("scroll", onScroll, { passive: true });
+    return () => area.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -124,6 +148,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
       const title = message.length > 80 ? message.slice(0, 80) + "\u2026" : message;
       const session = createSession(title);
       activeSessionId = session.id;
+      justCreatedRef.current = activeSessionId; // prevent useEffect from clearing messages
       setCurrentSessionId(activeSessionId);
       onSessionCreated(activeSessionId);
     }
@@ -410,7 +435,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
 
   return (
     <div className="chat-window">
-      <div className="messages-area">
+      <div className="messages-area" ref={messagesAreaRef}>
         {messages.length === 0 ? (
           <div className="welcome">
             <div className="welcome-glow" />
@@ -499,6 +524,17 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         <div ref={messagesEndRef} />
       </div>
 
+      {/* Scroll to bottom button */}
+      {showScrollBtn && (
+        <button
+          className="scroll-btn"
+          onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })}
+          aria-label="Scroll to bottom"
+        >
+          <ChevronDown size={18} />
+        </button>
+      )}
+
       <div className="input-bar">
         <div className="input-wrapper">
           {category && (
@@ -535,11 +571,40 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           display: flex;
           flex-direction: column;
           height: 100%;
+          position: relative;
         }
         .messages-area {
           flex: 1;
           overflow-y: auto;
-          padding: 20px 0;
+          padding: 16px 0 8px;
+          scroll-behavior: smooth;
+        }
+        .scroll-btn {
+          position: absolute;
+          bottom: 100px;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 10;
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          border: 1px solid var(--border);
+          background: var(--bg-secondary);
+          color: var(--text-primary);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: var(--shadow-md);
+          transition: background 0.2s, border-color 0.2s, transform 0.2s var(--ease-spring), box-shadow 0.2s;
+          animation: fadeIn 0.2s var(--ease-out-expo) both;
+        }
+        .scroll-btn:hover {
+          background: var(--accent-dim);
+          border-color: var(--accent);
+          color: var(--accent);
+          box-shadow: var(--accent-glow);
+          transform: translateX(-50%) scale(1.1);
         }
         /* ── Welcome screen ── */
         .welcome {
