@@ -647,11 +647,8 @@ export function getRandomExamQuestions(
 ): QuizQuestion[] {
   let pool = getExamQuestions(certification);
 
-  // Filter by topic if provided
   if (topic && topic !== "all") {
-    pool = pool.filter((q) =>
-      q.source_hint.toLowerCase().includes(topic.toLowerCase())
-    );
+    pool = pool.filter((q) => q.source_hint === topic);
   }
 
   return shuffle(pool).slice(0, Math.min(count, pool.length)).map(shuffleOptions);
@@ -678,13 +675,88 @@ function shuffleOptions(question: QuizQuestion): QuizQuestion {
   };
 }
 
-/**
- * Get available exam topics for a certification.
- */
-export function getExamTopics(certification: ExamCertification): string[] {
-  const questions = getExamQuestions(certification);
-  const topics = new Set(questions.map((q) => q.source_hint));
-  return Array.from(topics).sort();
+type Label = { en: string; fr: string };
+
+export interface ExamTopicGroup {
+  label: Label;
+  weight: string;
+  topics: { key: string; label: Label }[];
+}
+
+// Ordered like the official study guides (skills measured as of October 19, 2026).
+const TOPIC_GROUPS: Record<ExamCertification, ExamTopicGroup[]> = {
+  "DP-600": [
+    {
+      label: { en: "Maintain a data analytics solution", fr: "Gérer une solution d'analytique des données" },
+      weight: "25–30 %",
+      topics: [
+        { key: "Security & Governance", label: { en: "Security & Governance", fr: "Sécurité et gouvernance" } },
+        { key: "Lifecycle & CI/CD", label: { en: "Lifecycle & CI/CD", fr: "Cycle de vie et CI/CD" } },
+      ],
+    },
+    {
+      label: { en: "Prepare data", fr: "Préparer les données" },
+      weight: "45–50 %",
+      topics: [
+        { key: "Get Data", label: { en: "Get Data", fr: "Obtenir les données" } },
+        { key: "Transform Data", label: { en: "Transform Data", fr: "Transformer les données" } },
+        { key: "Query & Analyze", label: { en: "Query & Analyze", fr: "Interroger et analyser" } },
+      ],
+    },
+    {
+      label: { en: "Implement and manage semantic models", fr: "Implémenter et gérer des modèles sémantiques" },
+      weight: "25–30 %",
+      topics: [
+        { key: "Semantic Model Design", label: { en: "Semantic Model Design", fr: "Conception des modèles sémantiques" } },
+        { key: "Semantic Model Optimization", label: { en: "Semantic Model Optimization", fr: "Optimisation des modèles sémantiques" } },
+      ],
+    },
+  ],
+  "DP-700": [
+    {
+      label: { en: "Implement and manage an analytics solution", fr: "Implémenter et gérer une solution d'analytique" },
+      weight: "30–35 %",
+      topics: [
+        { key: "Workspace Settings", label: { en: "Workspace Settings", fr: "Paramètres de l'espace de travail" } },
+        { key: "Lifecycle Management", label: { en: "Lifecycle Management", fr: "Gestion du cycle de vie" } },
+        { key: "Security & Governance", label: { en: "Security & Governance", fr: "Sécurité et gouvernance" } },
+        { key: "Orchestration", label: { en: "Orchestration", fr: "Orchestration" } },
+      ],
+    },
+    {
+      label: { en: "Ingest and transform data", fr: "Ingérer et transformer des données" },
+      weight: "30–35 %",
+      topics: [
+        { key: "Loading Patterns", label: { en: "Loading Patterns", fr: "Modèles de chargement" } },
+        { key: "Batch Ingestion & Transformation", label: { en: "Batch Ingestion & Transformation", fr: "Ingestion et transformation batch" } },
+        { key: "Streaming", label: { en: "Streaming Data", fr: "Données en streaming" } },
+      ],
+    },
+    {
+      label: { en: "Monitor and optimize an analytics solution", fr: "Superviser et optimiser une solution d'analytique" },
+      weight: "30–35 %",
+      topics: [
+        { key: "Monitoring", label: { en: "Monitoring", fr: "Supervision" } },
+        { key: "Error Resolution", label: { en: "Error Resolution", fr: "Résolution des erreurs" } },
+        { key: "Performance Optimization", label: { en: "Performance Optimization", fr: "Optimisation des performances" } },
+      ],
+    },
+  ],
+};
+
+export function getExamTopicGroups(certification: ExamCertification): ExamTopicGroup[] {
+  return TOPIC_GROUPS[certification];
+}
+
+/** Localized label for a question's source_hint; AI-generated hints fall back to their raw text. */
+export function getTopicLabel(sourceHint: string, language: "en" | "fr"): string {
+  for (const groups of Object.values(TOPIC_GROUPS)) {
+    for (const group of groups) {
+      const topic = group.topics.find((t) => t.key === sourceHint);
+      if (topic) return topic.label[language];
+    }
+  }
+  return sourceHint;
 }
 
 /**

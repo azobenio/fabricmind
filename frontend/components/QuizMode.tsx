@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { generateQuiz, QuizQuestion, trackEvent } from "@/lib/api";
-import { getRandomExamQuestions, getExamTopics, getExamBankInfo } from "@/lib/examQuestions";
+import { getRandomExamQuestions, getExamTopicGroups, getExamBankInfo, getTopicLabel } from "@/lib/examQuestions";
 import { saveQuizScore, getQuizStats, QuizStats } from "@/lib/storage";
 import { useLanguage } from "@/lib/i18n";
 import {
@@ -151,7 +151,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
   const topics = certConfig.topics;
 
   const examBankInfo = getExamBankInfo(certification);
-  const examTopicsList = getExamTopics(certification);
+  const examTopicGroups = getExamTopicGroups(certification);
 
   const handleStartQuiz = useCallback(async () => {
     setState("loading");
@@ -549,25 +549,33 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                 <label className="setup-label">
                   {language === "fr" ? "Domaine" : "Domain"}
                 </label>
-                <div className="topic-grid">
-                  <button
-                    className={`topic-btn ${selectedExamTopic === "all" ? "active" : ""}`}
-                    onClick={() => setSelectedExamTopic("all")}
-                  >
-                    <Sparkles size={14} />
-                    <span>{language === "fr" ? "Tous les sujets" : "All topics"}</span>
-                  </button>
-                  {examTopicsList.map((topic) => (
-                    <button
-                      key={topic}
-                      className={`topic-btn ${selectedExamTopic === topic ? "active" : ""}`}
-                      onClick={() => setSelectedExamTopic(topic)}
-                    >
-                      <Target size={14} />
-                      <span>{topic}</span>
-                    </button>
-                  ))}
-                </div>
+                <button
+                  className={`topic-btn topic-all ${selectedExamTopic === "all" ? "active" : ""}`}
+                  onClick={() => setSelectedExamTopic("all")}
+                >
+                  <Sparkles size={14} />
+                  <span>{language === "fr" ? "Tous les sujets" : "All topics"}</span>
+                </button>
+                {examTopicGroups.map((group) => (
+                  <div key={group.label.en} className="topic-group">
+                    <div className="topic-group-header">
+                      <span>{group.label[language]}</span>
+                      <span className="topic-group-weight">{group.weight}</span>
+                    </div>
+                    <div className="topic-grid">
+                      {group.topics.map((topic) => (
+                        <button
+                          key={topic.key}
+                          className={`topic-btn ${selectedExamTopic === topic.key ? "active" : ""}`}
+                          onClick={() => setSelectedExamTopic(topic.key)}
+                        >
+                          <Target size={14} />
+                          <span>{topic.label[language]}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : (
               <div className="setup-section">
@@ -716,7 +724,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                   </span>
                 )}
                 {currentQuestion.source_hint && (
-                  <span className="source-hint">{currentQuestion.source_hint}</span>
+                  <span className="source-hint">{getTopicLabel(currentQuestion.source_hint, language)}</span>
                 )}
               </div>
 
@@ -1249,6 +1257,33 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           background: var(--accent-dim);
           color: var(--accent);
           font-weight: 600;
+        }
+        .topic-all {
+          width: 100%;
+          margin-bottom: 14px;
+        }
+        .topic-group {
+          margin-bottom: 14px;
+        }
+        .topic-group:last-child {
+          margin-bottom: 0;
+        }
+        .topic-group-header {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 12px;
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: var(--text-primary);
+          margin-bottom: 8px;
+          padding-left: 2px;
+        }
+        .topic-group-weight {
+          font-size: 0.7rem;
+          font-weight: 500;
+          color: var(--text-secondary);
+          white-space: nowrap;
         }
         .difficulty-row {
           display: flex;
