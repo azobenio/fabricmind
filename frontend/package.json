@@ -3,12 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-excalidraw-assets.js",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-excalidraw-assets.js",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
   },
   "dependencies": {
+    "@excalidraw/excalidraw": "^0.18.1",
+    "@excalidraw/mermaid-to-excalidraw": "^2.2.2",
     "@types/react-syntax-highlighter": "^15.5.13",
     "lucide-react": "^0.577.0",
     "mermaid": "^11.13.0",

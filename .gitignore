@@ -63,3 +63,6 @@ frontend/tsconfig.tsbuildinfo
 # Exam dump PDFs (local only, never commit)
 dp-600.pdf
 dp-700.pdf
+
+# Excalidraw fonts, copied from node_modules at build time
+frontend/public/excalidraw-assets/

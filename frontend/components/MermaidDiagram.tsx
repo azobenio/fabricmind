@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import dynamic from "next/dynamic";
+import type { DiagramScene } from "@/lib/excalidrawScene";
+import { useLanguage } from "@/lib/i18n";
+
+const ExcalidrawEditor = dynamic(() => import("./ExcalidrawEditor"), {
+  ssr: false,
+  loading: () => <div className="excalidraw-loading">Chargement d&apos;Excalidraw…</div>,
+});
 
 interface Props {
   chart: string;
@@ -22,12 +30,18 @@ function sanitizeChart(raw: string): string {
   // - Ellipsis → three dots
   chart = chart.replace(/\u2026/g, "...");
 
+  // Labels wrapped in single quotes (SRC['Sources']) render the quotes literally
+  chart = chart.replace(/\[\s*'([^'\]\n]*)'\s*\]/g, '["$1"]');
+  chart = chart.replace(/\["'([^"\n]*)'"\]/g, '["$1"]');
+
+  chart = stackSubgraphsVertically(chart);
+
   // For flowcharts: wrap labels with accented characters in quotes
   // Match patterns like A[some label] or A(some label) or A{some label}
   chart = chart.replace(
     /(\w+)([\[\(\{])([^\]\)\}]*[àâäéèêëïîôùûüÿçœæÀÂÄÉÈÊËÏÎÔÙÛÜŸÇŒÆ][^\]\)\}]*)([\]\)\}])/g,
-    (_, id, open, label, close) => {
-      // If not already quoted, wrap in quotes
+    (match, id, open, label, close) => {
+      if (/^\s*"/.test(label)) return match;
       const cleanLabel = label.replace(/"/g, "'");
       return `${id}${open}"${cleanLabel}"${close}`;
     }
@@ -36,21 +50,64 @@ function sanitizeChart(raw: string): string {
   return chart;
 }
 
+/**
+ * In a left-to-right flowchart, subgraphs also lay their nodes out left-to-right,
+ * which turns a 6-stage architecture into a very long, unreadable strip.
+ * Stacking each subgraph's nodes vertically keeps the diagram compact.
+ */
+function stackSubgraphsVertically(chart: string): string {
+  const lines = chart.split("\n");
+  if (!/^\s*(graph|flowchart)\s+(LR|RL)\b/.test(lines[0] ?? "")) return chart;
+  const out: string[] = [];
+  lines.forEach((line, i) => {
+    out.push(line);
+    if (/^\s*subgraph\b/.test(line)) {
+      const next = lines.slice(i + 1).find((l) => l.trim() !== "") ?? "";
+      if (!/^\s*direction\b/.test(next)) {
+        const indent = (line.match(/^\s*/)?.[0] ?? "") + "  ";
+        out.push(`${indent}direction TB`);
+      }
+    }
+  });
+  return out.join("\n");
+}
+
 export function MermaidDiagram({ chart }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState<string>("");
   const [error, setError] = useState<boolean>(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [actualSize, setActualSize] = useState(false);
+  const [scene, setScene] = useState<DiagramScene | null>(null);
+  const [sketchSvg, setSketchSvg] = useState<string>("");
+  const { language } = useLanguage();
+  const fr = language === "fr";
 
   const openFullscreen = useCallback(() => setFullscreen(true), []);
-  const closeFullscreen = useCallback(() => setFullscreen(false), []);
+  const closeFullscreen = useCallback(() => {
+    setFullscreen(false);
+    setActualSize(false);
+  }, []);
 
+  // Escape belongs to the Excalidraw editor (deselect); only use it to close the plain viewer.
   useEffect(() => {
-    if (!fullscreen) return;
+    if (!fullscreen || scene) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeFullscreen(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [fullscreen, closeFullscreen]);
+  }, [fullscreen, scene, closeFullscreen]);
+
+  const downloadPng = useCallback(async () => {
+    if (!scene) return;
+    const { sceneToPng } = await import("@/lib/excalidrawScene");
+    const blob = await sceneToPng(scene);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `fabricmind-architecture-${Date.now()}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [scene]);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,7 +140,7 @@ export function MermaidDiagram({ chart }: Props) {
           fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
           fontSize: 15,
           flowchart: {
-            useMaxWidth: false,
+            useMaxWidth: true,
             htmlLabels: true,
             curve: "basis",
             padding: 20,
@@ -105,6 +162,19 @@ export function MermaidDiagram({ chart }: Props) {
         if (!cancelled) {
           setSvg(rendered);
           setError(false);
+        }
+
+        // Upgrade to an Excalidraw sketch; the Mermaid render stays if conversion fails.
+        try {
+          const { mermaidToScene, sceneToSvg } = await import("@/lib/excalidrawScene");
+          const converted = await mermaidToScene(sanitized);
+          const preview = await sceneToSvg(converted);
+          if (!cancelled) {
+            setScene(converted);
+            setSketchSvg(preview);
+          }
+        } catch (err) {
+          console.warn("Excalidraw conversion failed, keeping Mermaid render:", err);
         }
       } catch (err) {
         if (!cancelled) {
@@ -211,14 +281,6 @@ export function MermaidDiagram({ chart }: Props) {
     );
   }
 
-  const diagramContent = (isModal: boolean) => (
-    <div
-      ref={isModal ? undefined : containerRef}
-      className={isModal ? "mermaid-svg-modal" : "mermaid-svg"}
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
-  );
-
   // Success: render SVG
   return (
     <>
@@ -226,10 +288,32 @@ export function MermaidDiagram({ chart }: Props) {
         <div className="mermaid-overlay" onClick={closeFullscreen}>
           <div className="mermaid-modal" onClick={(e) => e.stopPropagation()}>
             <div className="mermaid-modal-header">
-              <span className="mermaid-label">diagram</span>
-              <button className="mermaid-close-btn" onClick={closeFullscreen} aria-label="Fermer">✕</button>
+              <span className="mermaid-label">
+                {scene ? (fr ? "Excalidraw — modifiable" : "Excalidraw — editable") : "diagram"}
+              </span>
+              <div className="mermaid-modal-actions">
+                {scene ? (
+                  <button className="mermaid-size-btn" onClick={downloadPng}>
+                    {fr ? "Télécharger PNG" : "Download PNG"}
+                  </button>
+                ) : (
+                  <button className="mermaid-size-btn" onClick={() => setActualSize((v) => !v)}>
+                    {actualSize ? (fr ? "Ajuster à l'écran" : "Fit to screen") : (fr ? "Taille réelle" : "Actual size")}
+                  </button>
+                )}
+                <button className="mermaid-close-btn" onClick={closeFullscreen} aria-label={fr ? "Fermer" : "Close"}>✕</button>
+              </div>
             </div>
-            {diagramContent(true)}
+            {scene ? (
+              <div className="excalidraw-host">
+                <ExcalidrawEditor scene={scene} language={fr ? "fr" : "en"} />
+              </div>
+            ) : (
+              <div
+                className={`mermaid-svg-modal ${actualSize ? "actual" : "fit"}`}
+                dangerouslySetInnerHTML={{ __html: svg }}
+              />
+            )}
           </div>
           <style jsx>{`
             .mermaid-overlay {
@@ -248,11 +332,29 @@ export function MermaidDiagram({ chart }: Props) {
               border: 1px solid var(--accent);
               border-radius: 8px;
               overflow: hidden;
-              max-width: 95vw;
-              max-height: 90vh;
+              width: 96vw;
+              height: 92vh;
               display: flex;
               flex-direction: column;
               box-shadow: 0 0 60px rgba(42, 172, 148, 0.15);
+            }
+            .mermaid-modal-actions {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+            }
+            .mermaid-size-btn {
+              background: none;
+              border: 1px solid var(--border);
+              color: var(--text-secondary);
+              font-size: 0.75rem;
+              cursor: pointer;
+              padding: 4px 10px;
+              border-radius: 4px;
+            }
+            .mermaid-size-btn:hover {
+              color: var(--accent);
+              border-color: var(--accent);
             }
             .mermaid-modal-header {
               display: flex;
@@ -285,17 +387,41 @@ export function MermaidDiagram({ chart }: Props) {
               background: rgba(255,255,255,0.05);
             }
             .mermaid-svg-modal {
-              overflow: auto;
-              padding: 32px;
               flex: 1;
+              min-height: 0;
+              padding: 24px;
+              overflow: auto;
+            }
+            .mermaid-svg-modal.fit {
               display: flex;
               align-items: center;
               justify-content: center;
             }
-            .mermaid-svg-modal :global(svg) {
-              max-width: none;
-              height: auto;
+            .mermaid-svg-modal.fit :global(svg) {
+              width: 100% !important;
+              height: 100% !important;
+              max-width: none !important;
               display: block;
+            }
+            .mermaid-svg-modal.actual :global(svg) {
+              width: auto !important;
+              height: auto !important;
+              max-width: none !important;
+              display: block;
+            }
+            .excalidraw-host {
+              flex: 1;
+              min-height: 0;
+              position: relative;
+              background: #ffffff;
+            }
+            .excalidraw-host :global(.excalidraw-loading) {
+              height: 100%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: #495057;
+              font-size: 0.9rem;
             }
           `}</style>
         </div>
@@ -303,10 +429,17 @@ export function MermaidDiagram({ chart }: Props) {
 
       <div className="mermaid-container">
         <div className="mermaid-header">
-          <span className="mermaid-label">diagram</span>
+          <span className="mermaid-label">{sketchSvg ? "architecture" : "diagram"}</span>
           <div className="mermaid-actions">
-            <span className="mermaid-hint">← scroll →</span>
-            <button className="mermaid-expand-btn" onClick={openFullscreen} title="Agrandir le diagramme">
+            {scene && (
+              <button className="mermaid-text-btn" onClick={downloadPng}>PNG</button>
+            )}
+            {scene && (
+              <button className="mermaid-text-btn" onClick={openFullscreen}>
+                {fr ? "Modifier dans Excalidraw" : "Edit in Excalidraw"}
+              </button>
+            )}
+            <button className="mermaid-expand-btn" onClick={openFullscreen} title={fr ? "Agrandir le diagramme" : "Expand diagram"}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
               </svg>
@@ -315,8 +448,10 @@ export function MermaidDiagram({ chart }: Props) {
         </div>
         <div
           ref={containerRef}
-          className="mermaid-svg"
-          dangerouslySetInnerHTML={{ __html: svg }}
+          className={`mermaid-svg ${sketchSvg ? "sketch" : ""}`}
+          onClick={openFullscreen}
+          title={fr ? "Cliquer pour agrandir" : "Click to expand"}
+          dangerouslySetInnerHTML={{ __html: sketchSvg || svg }}
         />
         <style jsx>{`
           .mermaid-container {
@@ -350,11 +485,6 @@ export function MermaidDiagram({ chart }: Props) {
             align-items: center;
             gap: 10px;
           }
-          .mermaid-hint {
-            font-size: 0.65rem;
-            color: var(--text-secondary);
-            opacity: 0.5;
-          }
           .mermaid-expand-btn {
             background: none;
             border: 1px solid var(--border);
@@ -371,17 +501,34 @@ export function MermaidDiagram({ chart }: Props) {
             border-color: var(--accent);
           }
           .mermaid-svg {
-            padding: 20px 24px;
-            overflow-x: auto;
-            overflow-y: hidden;
-            min-height: 200px;
+            padding: 16px;
             display: flex;
-            align-items: center;
+            justify-content: center;
+            cursor: zoom-in;
           }
           .mermaid-svg :global(svg) {
-            min-width: 600px;
+            width: 100%;
             height: auto;
             display: block;
+          }
+          .mermaid-svg.sketch {
+            background: #ffffff;
+            padding: 8px;
+          }
+          .mermaid-text-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 3px 8px;
+            border-radius: 4px;
+            transition: all 0.15s;
+          }
+          .mermaid-text-btn:hover {
+            color: var(--accent);
+            border-color: var(--accent);
           }
         `}</style>
       </div>
