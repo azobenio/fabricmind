@@ -1,9 +1,9 @@
 /**
  * FabricMind — Service Worker
- * Strategy: stale-while-revalidate for app shell, network-first for API
+ * Strategy: network-first for pages and API, stale-while-revalidate for static assets
  */
 
-const CACHE_NAME = "fabricmind-v1";
+const CACHE_NAME = "fabricmind-v2";
 const PRECACHE_URLS = [
   "/",
   "/icons/icon-192.png",
@@ -48,8 +48,9 @@ self.addEventListener("fetch", (event) => {
   // Skip chrome-extension and other non-http(s) schemes
   if (!url.protocol.startsWith("http")) return;
 
-  // API calls (Render backend or Next.js API routes): network-first
+  // Pages (HTML) and API calls: network-first, so a new deployment shows up on the first load
   if (
+    request.mode === "navigate" ||
     url.hostname.includes("onrender.com") ||
     url.pathname.startsWith("/api")
   ) {
