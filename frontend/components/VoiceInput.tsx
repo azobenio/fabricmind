@@ -92,7 +92,7 @@ export function VoiceInput({ onTranscript, disabled }: Props) {
         .voice-btn {
           width: 38px;
           height: 38px;
-          border-radius: 10px;
+          border-radius: 4px;
           border: 1px solid var(--border);
           background: transparent;
           color: var(--text-secondary);
@@ -123,7 +123,7 @@ export function VoiceInput({ onTranscript, disabled }: Props) {
         .voice-pulse {
           position: absolute;
           inset: -4px;
-          border-radius: 14px;
+          border-radius: 999px;
           border: 2px solid var(--error);
           animation: voicePulse 1.5s ease-in-out infinite;
           pointer-events: none;

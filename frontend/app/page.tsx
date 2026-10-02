@@ -381,7 +381,7 @@ export default function Home() {
           padding: 4px 10px;
           background: var(--accent-dim);
           border: 1px solid var(--accent);
-          border-radius: 6px;
+          border-radius: 4px;
           color: var(--accent);
           font-size: 0.75rem;
           font-weight: 600;
@@ -479,7 +479,7 @@ export default function Home() {
         .header-icon-btn {
           width: 30px;
           height: 30px;
-          border-radius: 8px;
+          border-radius: 4px;
           border: 1px solid transparent;
           background: transparent;
           color: var(--text-secondary);
@@ -502,7 +502,7 @@ export default function Home() {
           padding: 10px;
           background: var(--bg-tertiary);
           border: 1.5px dashed var(--accent);
-          border-radius: 10px;
+          border-radius: 4px;
           font-size: 0.85rem;
           font-weight: 600;
           cursor: pointer;
@@ -538,7 +538,7 @@ export default function Home() {
           background: var(--accent-gradient);
           color: white;
           border: none;
-          border-radius: 10px;
+          border-radius: 4px;
           font-size: 0.9rem;
           font-weight: 600;
           cursor: pointer;

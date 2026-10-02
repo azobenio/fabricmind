@@ -109,7 +109,7 @@ export function InstallButton() {
           background: none;
           color: var(--text-secondary);
           border: 1px dashed var(--border);
-          border-radius: 10px;
+          border-radius: 4px;
           font-size: 0.85rem;
           font-weight: 500;
           cursor: pointer;
@@ -131,7 +131,7 @@ export function InstallButton() {
           font-size: 0.78rem;
           color: var(--text-secondary);
           background: var(--bg-tertiary);
-          border-radius: 8px;
+          border-radius: 4px;
           line-height: 1.4;
           animation: fadeIn 0.3s var(--ease-out-expo) both;
         }

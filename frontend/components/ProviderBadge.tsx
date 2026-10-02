@@ -75,7 +75,7 @@ export function ProviderBadge({ variant = "inline" }: Props) {
           padding: 2px 7px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 5px;
+          border-radius: 4px;
           font-size: 0.6rem;
           color: var(--text-secondary);
           font-weight: 500;

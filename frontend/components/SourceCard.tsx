@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Source } from "@/lib/api";
 import { ExternalLink, FileText, ChevronDown, ChevronUp } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
+import { getCategoryLabel } from "@/lib/categories";
 
 interface Props {
   source: Source;
@@ -34,6 +36,7 @@ function ConfidenceBar({ score }: { score: number }) {
 
 export function SourceCard({ source, index }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const { language } = useLanguage();
   const hasSnippet = Boolean(source.snippet);
 
   return (
@@ -49,7 +52,7 @@ export function SourceCard({ source, index }: Props) {
             <span className="source-heading">&rsaquo; {source.heading}</span>
           )}
           <div className="source-meta">
-            <span className="source-category">{source.category}</span>
+            <span className="source-category">{getCategoryLabel(source.category, language)}</span>
           </div>
           {source.score > 0 && <ConfidenceBar score={source.score} />}
         </div>
@@ -90,7 +93,7 @@ export function SourceCard({ source, index }: Props) {
         .source-card {
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 12px;
+          border-radius: 6px;
           margin-bottom: 6px;
           overflow: hidden;
           transition: border-color 0.25s, box-shadow 0.25s;
@@ -118,7 +121,7 @@ export function SourceCard({ source, index }: Props) {
           background: var(--accent-dim);
           min-width: 40px;
           padding: 6px 8px;
-          border-radius: 8px;
+          border-radius: 4px;
           margin-top: 2px;
           flex-shrink: 0;
           transition: background 0.2s, color 0.2s;
@@ -156,7 +159,7 @@ export function SourceCard({ source, index }: Props) {
           padding: 2px 8px;
           background: var(--accent-dim);
           color: var(--accent);
-          border-radius: 6px;
+          border-radius: 4px;
           font-weight: 500;
         }
         .source-actions {
@@ -172,7 +175,7 @@ export function SourceCard({ source, index }: Props) {
           color: var(--text-secondary);
           cursor: pointer;
           padding: 4px 6px;
-          border-radius: 6px;
+          border-radius: 4px;
           display: flex;
           align-items: center;
           text-decoration: none;

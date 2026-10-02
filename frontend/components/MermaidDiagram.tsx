@@ -142,7 +142,7 @@ export function MermaidDiagram({ chart }: Props) {
           .mermaid-fallback {
             margin: 10px 0;
             border: 1px solid var(--border);
-            border-radius: 10px;
+            border-radius: 6px;
             overflow: hidden;
           }
           .fallback-header {
@@ -192,7 +192,7 @@ export function MermaidDiagram({ chart }: Props) {
             padding: 24px;
             background: var(--bg-tertiary);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 6px;
             margin: 12px 0;
           }
           .mermaid-spinner {
@@ -246,7 +246,7 @@ export function MermaidDiagram({ chart }: Props) {
             .mermaid-modal {
               background: #1f1f1f;
               border: 1px solid var(--accent);
-              border-radius: 16px;
+              border-radius: 8px;
               overflow: hidden;
               max-width: 95vw;
               max-height: 90vh;
@@ -323,7 +323,7 @@ export function MermaidDiagram({ chart }: Props) {
             margin: 16px 0;
             background: #1f1f1f;
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 6px;
             overflow: hidden;
             transition: border-color 0.2s;
           }
@@ -361,7 +361,7 @@ export function MermaidDiagram({ chart }: Props) {
             color: var(--text-secondary);
             cursor: pointer;
             padding: 3px 6px;
-            border-radius: 6px;
+            border-radius: 4px;
             display: flex;
             align-items: center;
             transition: all 0.15s;

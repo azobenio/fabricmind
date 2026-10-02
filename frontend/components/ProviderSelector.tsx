@@ -108,7 +108,7 @@ export function ProviderSelector({ value, onChange }: Props) {
           padding: 4px 8px;
           background: transparent;
           border: 1px solid var(--border);
-          border-radius: 8px;
+          border-radius: 4px;
           color: var(--text-secondary);
           font-size: 0.72rem;
           font-weight: 500;
@@ -142,7 +142,7 @@ export function ProviderSelector({ value, onChange }: Props) {
           min-width: 180px;
           background: var(--bg-secondary);
           border: 1px solid var(--border);
-          border-radius: 12px;
+          border-radius: 6px;
           padding: 4px;
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
           z-index: 100;
@@ -167,7 +167,7 @@ export function ProviderSelector({ value, onChange }: Props) {
           padding: 8px 10px;
           background: transparent;
           border: none;
-          border-radius: 8px;
+          border-radius: 4px;
           color: var(--text-primary);
           font-size: 0.8rem;
           cursor: pointer;

@@ -900,7 +900,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           max-height: 90vh;
           background: var(--bg-secondary);
           border: 1px solid var(--border);
-          border-radius: 20px;
+          border-radius: 8px;
           overflow-y: auto;
           animation: slideInUp 0.35s var(--ease-out-expo) both;
         }
@@ -940,7 +940,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 6px 12px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 8px;
+          border-radius: 4px;
           color: var(--text-secondary);
           font-size: 0.75rem;
           font-weight: 600;
@@ -959,7 +959,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           color: var(--text-secondary);
           cursor: pointer;
           padding: 6px;
-          border-radius: 8px;
+          border-radius: 4px;
           transition: all 0.2s;
         }
         .quiz-close:hover {
@@ -985,7 +985,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 14px 8px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 12px;
+          border-radius: 6px;
         }
         .stat-value {
           font-size: 1.3rem;
@@ -1056,7 +1056,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           gap: 8px;
           padding: 8px 12px;
           background: var(--bg-tertiary);
-          border-radius: 8px;
+          border-radius: 4px;
           margin-bottom: 4px;
           border-left: 3px solid transparent;
         }
@@ -1099,7 +1099,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 12px 16px;
           background: color-mix(in srgb, var(--error) 10%, transparent);
           border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
-          border-radius: 10px;
+          border-radius: 6px;
           color: var(--error);
           font-size: 0.82rem;
           line-height: 1.5;
@@ -1119,7 +1119,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 12px 14px;
           background: var(--bg-tertiary);
           border: 1.5px solid var(--border);
-          border-radius: 12px;
+          border-radius: 6px;
           color: var(--text-primary);
           cursor: pointer;
           text-align: left;
@@ -1179,7 +1179,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 12px 14px;
           background: var(--bg-tertiary);
           border: 1.5px solid var(--border);
-          border-radius: 12px;
+          border-radius: 6px;
           color: var(--text-primary);
           cursor: pointer;
           text-align: left;
@@ -1241,7 +1241,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 10px 14px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 10px;
+          border-radius: 4px;
           color: var(--text-primary);
           font-size: 0.82rem;
           cursor: pointer;
@@ -1298,7 +1298,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 10px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 10px;
+          border-radius: 4px;
           color: var(--text-primary);
           font-size: 0.82rem;
           cursor: pointer;
@@ -1320,7 +1320,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         .count-btn {
           width: 48px;
           height: 40px;
-          border-radius: 10px;
+          border-radius: 4px;
           border: 1px solid var(--border);
           background: var(--bg-tertiary);
           color: var(--text-primary);
@@ -1341,7 +1341,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           background: var(--accent-gradient);
           color: white;
           border: none;
-          border-radius: 12px;
+          border-radius: 6px;
           font-size: 1rem;
           font-weight: 600;
           cursor: pointer;
@@ -1388,13 +1388,13 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           flex: 1;
           height: 6px;
           background: var(--bg-tertiary);
-          border-radius: 3px;
+          border-radius: 4px;
           overflow: hidden;
         }
         .progress-fill {
           height: 100%;
           background: var(--accent-gradient);
-          border-radius: 3px;
+          border-radius: 4px;
           transition: width 0.4s var(--ease-out-expo);
         }
         .progress-text {
@@ -1413,13 +1413,13 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 14px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 12px;
+          border-radius: 6px;
           animation: fadeIn 0.2s var(--ease-out-expo) both;
         }
         .qnav-btn {
           width: 36px;
           height: 36px;
-          border-radius: 8px;
+          border-radius: 4px;
           border: 1.5px solid var(--border);
           background: var(--bg-secondary);
           color: var(--text-secondary);
@@ -1462,7 +1462,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         .question-card {
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 16px;
+          border-radius: 8px;
           padding: 20px;
         }
         .question-meta {
@@ -1506,7 +1506,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 12px 16px;
           background: var(--bg-secondary);
           border: 1.5px solid var(--border);
-          border-radius: 12px;
+          border-radius: 6px;
           color: var(--text-primary);
           font-size: 0.9rem;
           cursor: pointer;
@@ -1541,7 +1541,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         .validate-multi-btn {
           margin-top: 12px;
           padding: 10px 24px;
-          border-radius: 10px;
+          border-radius: 4px;
           border: none;
           background: var(--accent);
           color: white;
@@ -1562,7 +1562,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           width: 28px;
           height: 28px;
           min-width: 28px;
-          border-radius: 8px;
+          border-radius: 4px;
           background: var(--bg-tertiary);
           display: flex;
           align-items: center;
@@ -1586,7 +1586,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         .explanation {
           margin-top: 12px;
           padding: 14px;
-          border-radius: 10px;
+          border-radius: 6px;
           font-size: 0.85rem;
           line-height: 1.5;
           animation: fadeIn 0.3s var(--ease-out-expo) both;
@@ -1622,7 +1622,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           padding: 10px 18px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 10px;
+          border-radius: 4px;
           color: var(--text-primary);
           font-size: 0.85rem;
           font-weight: 500;
@@ -1655,7 +1655,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           text-align: center;
           padding: 32px 24px;
           background: var(--bg-tertiary);
-          border-radius: 16px;
+          border-radius: 8px;
           margin-bottom: 24px;
           border: 2px solid transparent;
         }
@@ -1694,7 +1694,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         .review-item {
           padding: 12px 16px;
           background: var(--bg-tertiary);
-          border-radius: 10px;
+          border-radius: 6px;
           border-left: 3px solid transparent;
         }
         .review-item.correct {

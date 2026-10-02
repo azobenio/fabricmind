@@ -20,6 +20,7 @@ import { FabricMindLogo } from "./FabricMindLogo";
 import { ProviderBadge } from "./ProviderBadge";
 import { ProviderSelector } from "./ProviderSelector";
 import { useLanguage } from "@/lib/i18n";
+import { getCategoryLabel } from "@/lib/categories";
 
 function SuggestionIcon({ type, size = 16 }: { type: string; size?: number }) {
   switch (type) {
@@ -539,7 +540,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         <div className="input-wrapper">
           {category && (
             <span className="category-badge">
-              {category}
+              {getCategoryLabel(category, language)}
             </span>
           )}
           <textarea
@@ -673,7 +674,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           padding: 14px 16px;
           background: var(--glass-bg);
           border: 1px solid var(--border);
-          border-radius: 14px;
+          border-radius: 8px;
           color: var(--text-primary);
           font-size: 0.85rem;
           cursor: pointer;
@@ -697,7 +698,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           width: 36px;
           height: 36px;
           min-width: 36px;
-          border-radius: 10px;
+          border-radius: 4px;
           background: var(--accent-dim);
           color: var(--accent);
           display: flex;
@@ -797,7 +798,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           padding: 11px 14px;
           background: var(--bg-secondary);
           border: 1px solid var(--border);
-          border-radius: 12px;
+          border-radius: 6px;
           color: var(--text-primary);
           font-size: 0.85rem;
           cursor: pointer;
@@ -817,7 +818,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           width: 28px;
           height: 28px;
           min-width: 28px;
-          border-radius: 8px;
+          border-radius: 4px;
           background: var(--accent-dim);
           color: var(--accent);
           display: flex;
@@ -849,7 +850,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           backdrop-filter: blur(12px);
           -webkit-backdrop-filter: blur(12px);
           border: 1.5px solid var(--border);
-          border-radius: 16px;
+          border-radius: 8px;
           padding: 8px 12px;
           transition: border-color 0.3s, box-shadow 0.3s;
         }
@@ -862,7 +863,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           padding: 4px 8px;
           background: var(--accent-dim);
           color: var(--accent);
-          border-radius: 6px;
+          border-radius: 4px;
           white-space: nowrap;
           align-self: center;
           font-weight: 500;
@@ -885,7 +886,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         .send-btn {
           width: 38px;
           height: 38px;
-          border-radius: 10px;
+          border-radius: 4px;
           border: none;
           background: var(--accent-gradient);
           color: white;

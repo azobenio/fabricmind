@@ -85,7 +85,7 @@ export function CodeBlock({ language, children }: Props) {
         .code-block {
           margin: 10px 0;
           border: 1px solid var(--border);
-          border-radius: 10px;
+          border-radius: 6px;
           overflow: hidden;
           transition: border-color 0.2s;
         }
@@ -114,7 +114,7 @@ export function CodeBlock({ language, children }: Props) {
           padding: 3px 8px;
           background: transparent;
           border: 1px solid transparent;
-          border-radius: 5px;
+          border-radius: 4px;
           color: var(--text-secondary);
           font-size: 0.68rem;
           font-weight: 500;

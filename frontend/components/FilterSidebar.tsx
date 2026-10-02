@@ -3,9 +3,11 @@
 import { useState, useEffect } from "react";
 import { getCategories, Category } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
+import { getCategoryLabel, SMALL_CATEGORY_THRESHOLD } from "@/lib/categories";
 import {
   ChevronDown,
   LayoutGrid,
+  MoreHorizontal,
   Rocket,
   Cog,
   Factory,
@@ -46,7 +48,13 @@ const OPEN_KEY = "fabricmind-categories-open";
 export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [open, setOpen] = useState(false);
-  const { t } = useLanguage();
+  const [othersOpen, setOthersOpen] = useState(false);
+  const { t, language } = useLanguage();
+
+  const mainCategories = categories.filter((c) => c.doc_count >= SMALL_CATEGORY_THRESHOLD);
+  const smallCategories = categories.filter((c) => c.doc_count < SMALL_CATEGORY_THRESHOLD);
+  const smallSelected = smallCategories.some((c) => c.category === selectedCategory);
+  const showOthers = othersOpen || smallSelected;
 
   useEffect(() => {
     getCategories().then(setCategories);
@@ -64,6 +72,24 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
     });
   }
 
+  function renderCategory(cat: Category, delayIndex: number) {
+    const Icon = CATEGORY_ICONS[cat.category] || FileText;
+    return (
+      <button
+        key={cat.category}
+        className={`filter-btn ${selectedCategory === cat.category ? "active" : ""}`}
+        onClick={() => onSelectCategory(selectedCategory === cat.category ? null : cat.category)}
+        style={{ animationDelay: `${delayIndex * 40}ms` }}
+      >
+        <span className="filter-icon">
+          <Icon size={16} />
+        </span>
+        <span className="filter-label">{getCategoryLabel(cat.category, language)}</span>
+        <span className="filter-count">{cat.doc_count}</span>
+      </button>
+    );
+  }
+
   const AllIcon = LayoutGrid;
   const ActiveIcon = selectedCategory ? CATEGORY_ICONS[selectedCategory] || FileText : AllIcon;
 
@@ -74,7 +100,7 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
         {!open && (
           <span className="current-filter">
             <ActiveIcon size={13} />
-            <span>{selectedCategory ?? t("sidebar.allTopics")}</span>
+            <span>{selectedCategory ? getCategoryLabel(selectedCategory, language) : t("sidebar.allTopics")}</span>
           </span>
         )}
         <ChevronDown size={14} className={`toggle-chevron ${open ? "open" : ""}`} />
@@ -93,27 +119,32 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
             <span className="filter-label">{t("sidebar.allTopics")}</span>
           </button>
     
-          {categories.map((cat, i) => {
-            const Icon = CATEGORY_ICONS[cat.category] || FileText;
-            return (
+          {mainCategories.map((cat, i) => renderCategory(cat, i + 1))}
+
+          {smallCategories.length > 0 && (
+            <>
               <button
-                key={cat.category}
-                className={`filter-btn ${selectedCategory === cat.category ? "active" : ""}`}
-                onClick={() =>
-                  onSelectCategory(
-                    selectedCategory === cat.category ? null : cat.category
-                  )
-                }
-                style={{ animationDelay: `${(i + 1) * 40}ms` }}
+                className={`filter-btn others-toggle ${smallSelected ? "has-active" : ""}`}
+                onClick={() => setOthersOpen((prev) => !prev)}
+                aria-expanded={showOthers}
+                style={{ animationDelay: `${(mainCategories.length + 1) * 40}ms` }}
               >
                 <span className="filter-icon">
-                  <Icon size={16} />
+                  <MoreHorizontal size={16} />
                 </span>
-                <span className="filter-label">{cat.category}</span>
-                <span className="filter-count">{cat.doc_count}</span>
+                <span className="filter-label">{t("sidebar.others")}</span>
+                <span className="filter-count">
+                  {smallCategories.reduce((sum, c) => sum + c.doc_count, 0)}
+                </span>
+                <ChevronDown size={13} className={`others-chevron ${showOthers ? "open" : ""}`} />
               </button>
-            );
-          })}
+              {showOthers && (
+                <div className="others-list">
+                  {smallCategories.map((cat, i) => renderCategory(cat, i))}
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
 
@@ -131,7 +162,7 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
           padding: 8px;
           background: none;
           border: none;
-          border-radius: 8px;
+          border-radius: 4px;
           cursor: pointer;
           color: var(--text-secondary);
           text-align: left;
@@ -186,7 +217,7 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
           padding: 8px 10px;
           background: none;
           border: none;
-          border-radius: 8px;
+          border-radius: 4px;
           color: var(--text-primary);
           font-size: 0.85rem;
           cursor: pointer;
@@ -226,8 +257,25 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
           color: var(--text-secondary);
           background: var(--bg-tertiary);
           padding: 2px 8px;
-          border-radius: 10px;
+          border-radius: 999px;
           font-weight: 500;
+        }
+        .others-toggle.has-active .filter-label,
+        .others-toggle.has-active .filter-icon {
+          color: var(--accent);
+        }
+        .others-toggle :global(.others-chevron) {
+          color: var(--text-secondary);
+          flex-shrink: 0;
+          transition: transform 0.2s var(--ease-out-expo);
+        }
+        .others-toggle :global(.others-chevron.open) {
+          transform: rotate(180deg);
+        }
+        .others-list {
+          margin-left: 14px;
+          padding-left: 6px;
+          border-left: 1px solid var(--border);
         }
       `}</style>
     </div>

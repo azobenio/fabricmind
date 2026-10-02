@@ -275,7 +275,7 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
           flex: 0 1 auto;
           max-width: 72%;
           background: var(--accent-gradient);
-          border-radius: 18px 18px 4px 18px;
+          border-radius: 8px 8px 2px 8px;
           padding: 11px 16px;
           box-shadow: 0 2px 12px rgba(var(--accent-rgb), 0.2);
         }
@@ -295,7 +295,7 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         .message.assistant {
           background: var(--bg-secondary);
           border: 1px solid transparent;
-          border-radius: 16px;
+          border-radius: 8px;
           margin-top: 4px;
           margin-bottom: 4px;
           padding: 16px 20px;
@@ -314,7 +314,7 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
             width: auto;
             margin: 4px 8px;
             padding: 14px;
-            border-radius: 14px;
+            border-radius: 8px;
           }
           .message.assistant .message-avatar {
             display: none;
@@ -332,7 +332,7 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
           width: 34px;
           height: 34px;
           min-width: 34px;
-          border-radius: 10px;
+          border-radius: 6px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -366,7 +366,7 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         .message-content :global(pre) {
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 8px;
+          border-radius: 4px;
           padding: 12px;
           overflow-x: auto;
           margin: 8px 0;
@@ -408,7 +408,7 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
           padding: 4px 10px;
           background: transparent;
           border: 1px solid var(--border);
-          border-radius: 6px;
+          border-radius: 4px;
           color: var(--text-secondary);
           font-size: 0.7rem;
           font-weight: 500;
@@ -465,7 +465,7 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         .feedback-btn {
           width: 30px;
           height: 30px;
-          border-radius: 8px;
+          border-radius: 4px;
           border: 1px solid var(--border);
           background: transparent;
           color: var(--text-secondary);

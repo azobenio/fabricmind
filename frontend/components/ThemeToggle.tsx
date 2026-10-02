@@ -24,7 +24,7 @@ export function ThemeToggle() {
           justify-content: center;
           width: 36px;
           height: 36px;
-          border-radius: 10px;
+          border-radius: 4px;
           border: 1px solid var(--border);
           background: var(--bg-tertiary);
           color: var(--text-secondary);

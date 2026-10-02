@@ -196,7 +196,7 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
           padding: 7px 10px;
           background: var(--bg-tertiary);
           border: 1px solid var(--border);
-          border-radius: 8px;
+          border-radius: 4px;
           margin-bottom: 10px;
           transition: border-color 0.25s, box-shadow 0.25s;
         }
@@ -250,7 +250,7 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
         .tag-pill {
           padding: 3px 10px;
           border: 1px solid var(--border);
-          border-radius: 12px;
+          border-radius: 999px;
           background: transparent;
           color: var(--text-secondary);
           font-size: 0.68rem;
@@ -275,7 +275,7 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
           padding: 1px 6px;
           background: var(--accent-dim);
           color: var(--accent);
-          border-radius: 4px;
+          border-radius: 999px;
           text-transform: capitalize;
           flex-shrink: 0;
           font-weight: 500;
@@ -294,7 +294,7 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
           padding: 8px 10px;
           background: none;
           border: none;
-          border-radius: 8px;
+          border-radius: 4px;
           color: var(--text-primary);
           font-size: 0.85rem;
           cursor: pointer;

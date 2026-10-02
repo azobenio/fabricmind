@@ -171,7 +171,7 @@ export function SettingsPanel({ open, onClose }: Props) {
           max-height: 85vh;
           background: var(--bg-primary);
           border: 1px solid var(--border);
-          border-radius: 20px;
+          border-radius: 8px;
           z-index: 101;
           display: flex;
           flex-direction: column;
@@ -204,7 +204,7 @@ export function SettingsPanel({ open, onClose }: Props) {
         .close-btn {
           width: 34px;
           height: 34px;
-          border-radius: 10px;
+          border-radius: 4px;
           border: 1px solid var(--border);
           background: transparent;
           color: var(--text-secondary);
@@ -270,7 +270,7 @@ export function SettingsPanel({ open, onClose }: Props) {
         .toggle-switch {
           width: 44px;
           height: 24px;
-          border-radius: 12px;
+          border-radius: 999px;
           border: none;
           background: var(--bg-tertiary);
           cursor: pointer;
@@ -301,14 +301,14 @@ export function SettingsPanel({ open, onClose }: Props) {
           display: flex;
           gap: 2px;
           background: var(--bg-tertiary);
-          border-radius: 8px;
+          border-radius: 4px;
           padding: 2px;
           flex-shrink: 0;
         }
         .lang-opt {
           padding: 5px 14px;
           border: none;
-          border-radius: 6px;
+          border-radius: 4px;
           background: transparent;
           color: var(--text-secondary);
           font-size: 0.78rem;
@@ -329,7 +329,7 @@ export function SettingsPanel({ open, onClose }: Props) {
         .clear-btn {
           padding: 6px 16px;
           border: 1px solid var(--border);
-          border-radius: 8px;
+          border-radius: 4px;
           background: transparent;
           color: var(--text-secondary);
           font-size: 0.8rem;

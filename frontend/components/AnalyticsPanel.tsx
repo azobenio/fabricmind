@@ -288,7 +288,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           max-height: 85vh;
           background: var(--bg-primary);
           border: 1px solid var(--border);
-          border-radius: 20px;
+          border-radius: 8px;
           z-index: 101;
           display: flex;
           flex-direction: column;
@@ -322,7 +322,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
         .close-btn {
           width: 34px;
           height: 34px;
-          border-radius: 10px;
+          border-radius: 4px;
           border: 1px solid var(--border);
           background: transparent;
           color: var(--text-secondary);
@@ -341,7 +341,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           display: flex;
           gap: 2px;
           background: var(--bg-tertiary);
-          border-radius: 8px;
+          border-radius: 4px;
           padding: 2px;
         }
         .tab-btn {
@@ -350,7 +350,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           gap: 4px;
           padding: 5px 14px;
           border: none;
-          border-radius: 6px;
+          border-radius: 4px;
           background: transparent;
           color: var(--text-secondary);
           font-size: 0.75rem;
@@ -382,7 +382,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
         .stat-card {
           background: var(--bg-secondary);
           border: 1px solid var(--border);
-          border-radius: 14px;
+          border-radius: 8px;
           padding: 16px;
           text-align: center;
           transition: border-color 0.2s, transform 0.2s;
@@ -394,7 +394,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
         .stat-icon {
           width: 40px;
           height: 40px;
-          border-radius: 12px;
+          border-radius: 6px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -501,13 +501,13 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           flex: 1;
           height: 6px;
           background: var(--bg-tertiary);
-          border-radius: 3px;
+          border-radius: 4px;
           overflow: hidden;
         }
         .topic-bar-fill {
           height: 100%;
           background: var(--accent);
-          border-radius: 3px;
+          border-radius: 4px;
           transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .topic-count {
