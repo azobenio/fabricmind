@@ -72,23 +72,12 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
     });
   }
 
-  function renderCategory(cat: Category, delayIndex: number) {
-    const Icon = CATEGORY_ICONS[cat.category] || FileText;
-    return (
-      <button
-        key={cat.category}
-        className={`filter-btn ${selectedCategory === cat.category ? "active" : ""}`}
-        onClick={() => onSelectCategory(selectedCategory === cat.category ? null : cat.category)}
-        style={{ animationDelay: `${delayIndex * 40}ms` }}
-      >
-        <span className="filter-icon">
-          <Icon size={16} />
-        </span>
-        <span className="filter-label">{getCategoryLabel(cat.category, language)}</span>
-        <span className="filter-count">{cat.doc_count}</span>
-      </button>
-    );
-  }
+  // Flattened so every button is rendered inline (styled-jsx only scopes JSX in the render tree).
+  const items: ({ kind: "category"; cat: Category; nested: boolean } | { kind: "others" })[] = [
+    ...mainCategories.map((cat) => ({ kind: "category" as const, cat, nested: false })),
+    ...(smallCategories.length > 0 ? [{ kind: "others" as const }] : []),
+    ...(showOthers ? smallCategories.map((cat) => ({ kind: "category" as const, cat, nested: true })) : []),
+  ];
 
   const AllIcon = LayoutGrid;
   const ActiveIcon = selectedCategory ? CATEGORY_ICONS[selectedCategory] || FileText : AllIcon;
@@ -119,32 +108,44 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
             <span className="filter-label">{t("sidebar.allTopics")}</span>
           </button>
     
-          {mainCategories.map((cat, i) => renderCategory(cat, i + 1))}
-
-          {smallCategories.length > 0 && (
-            <>
+          {items.map((item, i) => {
+            if (item.kind === "others") {
+              return (
+                <button
+                  key="others"
+                  className={`filter-btn others-toggle ${smallSelected ? "has-active" : ""}`}
+                  onClick={() => setOthersOpen((prev) => !prev)}
+                  aria-expanded={showOthers}
+                  style={{ animationDelay: `${(i + 1) * 40}ms` }}
+                >
+                  <span className="filter-icon">
+                    <MoreHorizontal size={16} />
+                  </span>
+                  <span className="filter-label">{t("sidebar.others")}</span>
+                  <span className="filter-count">
+                    {smallCategories.reduce((sum, c) => sum + c.doc_count, 0)}
+                  </span>
+                  <ChevronDown size={13} className={`others-chevron ${showOthers ? "open" : ""}`} />
+                </button>
+              );
+            }
+            const { cat, nested } = item;
+            const Icon = CATEGORY_ICONS[cat.category] || FileText;
+            return (
               <button
-                className={`filter-btn others-toggle ${smallSelected ? "has-active" : ""}`}
-                onClick={() => setOthersOpen((prev) => !prev)}
-                aria-expanded={showOthers}
-                style={{ animationDelay: `${(mainCategories.length + 1) * 40}ms` }}
+                key={cat.category}
+                className={`filter-btn ${nested ? "nested" : ""} ${selectedCategory === cat.category ? "active" : ""}`}
+                onClick={() => onSelectCategory(selectedCategory === cat.category ? null : cat.category)}
+                style={{ animationDelay: `${(nested ? 0 : i + 1) * 40}ms` }}
               >
                 <span className="filter-icon">
-                  <MoreHorizontal size={16} />
+                  <Icon size={16} />
                 </span>
-                <span className="filter-label">{t("sidebar.others")}</span>
-                <span className="filter-count">
-                  {smallCategories.reduce((sum, c) => sum + c.doc_count, 0)}
-                </span>
-                <ChevronDown size={13} className={`others-chevron ${showOthers ? "open" : ""}`} />
+                <span className="filter-label">{getCategoryLabel(cat.category, language)}</span>
+                <span className="filter-count">{cat.doc_count}</span>
               </button>
-              {showOthers && (
-                <div className="others-list">
-                  {smallCategories.map((cat, i) => renderCategory(cat, i))}
-                </div>
-              )}
-            </>
-          )}
+            );
+          })}
         </div>
       )}
 
@@ -272,10 +273,8 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
         .others-toggle :global(.others-chevron.open) {
           transform: rotate(180deg);
         }
-        .others-list {
-          margin-left: 14px;
-          padding-left: 6px;
-          border-left: 1px solid var(--border);
+        .filter-btn.nested {
+          padding-left: 26px;
         }
       `}</style>
     </div>
