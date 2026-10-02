@@ -59,3 +59,7 @@ FabricMind_Logo_Philosophy.md
 
 .vercel
 frontend/tsconfig.tsbuildinfo
+
+# Exam dump PDFs (local only, never commit)
+dp-600.pdf
+dp-700.pdf
