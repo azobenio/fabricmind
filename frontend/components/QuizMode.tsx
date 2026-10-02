@@ -158,7 +158,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
     setError("");
 
     if (quizSource === "exam") {
-      // ── Exam Mode: use static real exam questions ──
+      // ── Practice Mode: static practice question bank ──
       try {
         trackEvent("quiz_start", {
           category: selectedExamTopic,
@@ -191,8 +191,8 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
       } catch {
         setError(
           language === "fr"
-            ? "Erreur lors du chargement des questions d'examen."
-            : "Error loading exam questions."
+            ? "Erreur lors du chargement des questions d'entraînement."
+            : "Error loading practice questions."
         );
         setState("setup");
       }
@@ -488,12 +488,12 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                   <BookOpen size={15} />
                   <div className="source-btn-text">
                     <span className="source-btn-name">
-                      {language === "fr" ? "Examen réel" : "Real Exam"}
+                      {language === "fr" ? "Questions d'entraînement" : "Practice Questions"}
                     </span>
                     <span className="source-btn-desc">
                       {language === "fr"
-                        ? `${examBankInfo.totalQuestions} vraies questions`
-                        : `${examBankInfo.totalQuestions} real questions`}
+                        ? `${examBankInfo.totalQuestions} questions de pratique`
+                        : `${examBankInfo.totalQuestions} practice questions`}
                     </span>
                   </div>
                 </button>
@@ -636,7 +636,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
             <button className="start-btn" onClick={handleStartQuiz}>
               {quizSource === "exam" ? <BookOpen size={16} /> : <Sparkles size={16} />}
               {quizSource === "exam"
-                ? (language === "fr" ? "Lancer l'examen" : "Start Exam")
+                ? (language === "fr" ? "Lancer l'entraînement" : "Start Practice")
                 : (language === "fr" ? "Générer le quiz" : "Generate Quiz")}
             </button>
           </div>
@@ -649,8 +649,8 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
             <p>
               {quizSource === "exam"
                 ? (language === "fr"
-                    ? "Chargement des questions d'examen..."
-                    : "Loading exam questions...")
+                    ? "Chargement des questions d'entraînement..."
+                    : "Loading practice questions...")
                 : (language === "fr"
                     ? "Génération des questions à partir de la documentation..."
                     : "Generating questions from documentation...")}
@@ -704,7 +704,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                 {quizSource === "exam" ? (
                   <span className="difficulty-badge exam-badge">
                     <BookOpen size={14} />
-                    {language === "fr" ? "Question d'examen" : "Exam Question"}
+                    {language === "fr" ? "Question d'entraînement" : "Practice Question"}
                   </span>
                 ) : (
                   <span
