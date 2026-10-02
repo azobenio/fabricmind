@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Download, Share } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -14,6 +15,7 @@ export function InstallButton() {
   const [isInstalled, setIsInstalled] = useState(false);
   const [showIosTip, setShowIosTip] = useState(false);
   const [isIos, setIsIos] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     // Check if already installed (standalone mode)
@@ -65,14 +67,14 @@ export function InstallButton() {
         /* Chrome/Edge — native install prompt */
         <button className="install-btn" onClick={handleInstall}>
           <Download size={15} />
-          Install App
+          {t("sidebar.install")}
         </button>
       ) : isIos ? (
         /* iOS — show "Add to Home Screen" tip */
         <>
           <button className="install-btn" onClick={() => setShowIosTip(!showIosTip)}>
             <Share size={15} />
-            Install App
+            {t("sidebar.install")}
           </button>
           {showIosTip && (
             <div className="ios-tip">
@@ -85,7 +87,7 @@ export function InstallButton() {
         /* Firefox, Safari desktop, etc. — always show the button */
         <button className="install-btn" onClick={() => setShowIosTip(!showIosTip)}>
           <Download size={15} />
-          Install App
+          {t("sidebar.install")}
         </button>
       )}
 

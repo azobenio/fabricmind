@@ -174,8 +174,9 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
 
       <style jsx>{`
         .history-section {
-          padding: 16px 20px;
+          padding: 12px 16px;
           flex: 1;
+          min-height: 0;
           overflow-y: auto;
         }
         .section-title {
@@ -341,6 +342,11 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
         }
         .session-btn:hover .session-actions {
           opacity: 1;
+        }
+        @media (hover: none) {
+          .session-actions {
+            opacity: 1;
+          }
         }
         .action-btn {
           background: none;

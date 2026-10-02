@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { getCategories, Category } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 import {
+  ChevronDown,
   LayoutGrid,
   Rocket,
   Cog,
@@ -39,55 +41,104 @@ interface Props {
   onSelectCategory: (category: string | null) => void;
 }
 
+const OPEN_KEY = "fabricmind-categories-open";
+
 export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [open, setOpen] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     getCategories().then(setCategories);
+    try {
+      setOpen(localStorage.getItem(OPEN_KEY) === "1");
+    } catch {}
   }, []);
 
+  function toggleOpen() {
+    setOpen((prev) => {
+      try {
+        localStorage.setItem(OPEN_KEY, prev ? "0" : "1");
+      } catch {}
+      return !prev;
+    });
+  }
+
   const AllIcon = LayoutGrid;
+  const ActiveIcon = selectedCategory ? CATEGORY_ICONS[selectedCategory] || FileText : AllIcon;
 
   return (
     <div className="filter-section">
-      <h3 className="section-title">Categories</h3>
-      <button
-        className={`filter-btn ${selectedCategory === null ? "active" : ""}`}
-        onClick={() => onSelectCategory(null)}
-        style={{ animationDelay: "0ms" }}
-      >
-        <span className="filter-icon">
-          <AllIcon size={16} />
-        </span>
-        <span className="filter-label">All Topics</span>
+      <button className="section-toggle" onClick={toggleOpen} aria-expanded={open}>
+        <span className="section-title">{t("sidebar.categories")}</span>
+        {!open && (
+          <span className="current-filter">
+            <ActiveIcon size={13} />
+            <span>{selectedCategory ?? t("sidebar.allTopics")}</span>
+          </span>
+        )}
+        <ChevronDown size={14} className={`toggle-chevron ${open ? "open" : ""}`} />
       </button>
 
-      {categories.map((cat, i) => {
-        const Icon = CATEGORY_ICONS[cat.category] || FileText;
-        return (
+      {open && (
+        <div className="filter-list">
           <button
-            key={cat.category}
-            className={`filter-btn ${selectedCategory === cat.category ? "active" : ""}`}
-            onClick={() =>
-              onSelectCategory(
-                selectedCategory === cat.category ? null : cat.category
-              )
-            }
-            style={{ animationDelay: `${(i + 1) * 40}ms` }}
+            className={`filter-btn ${selectedCategory === null ? "active" : ""}`}
+            onClick={() => onSelectCategory(null)}
+            style={{ animationDelay: "0ms" }}
           >
             <span className="filter-icon">
-              <Icon size={16} />
+              <AllIcon size={16} />
             </span>
-            <span className="filter-label">{cat.category}</span>
-            <span className="filter-count">{cat.doc_count}</span>
+            <span className="filter-label">{t("sidebar.allTopics")}</span>
           </button>
-        );
-      })}
+    
+          {categories.map((cat, i) => {
+            const Icon = CATEGORY_ICONS[cat.category] || FileText;
+            return (
+              <button
+                key={cat.category}
+                className={`filter-btn ${selectedCategory === cat.category ? "active" : ""}`}
+                onClick={() =>
+                  onSelectCategory(
+                    selectedCategory === cat.category ? null : cat.category
+                  )
+                }
+                style={{ animationDelay: `${(i + 1) * 40}ms` }}
+              >
+                <span className="filter-icon">
+                  <Icon size={16} />
+                </span>
+                <span className="filter-label">{cat.category}</span>
+                <span className="filter-count">{cat.doc_count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <style jsx>{`
         .filter-section {
-          padding: 16px 20px;
+          padding: 6px 12px;
           border-bottom: 1px solid var(--border);
+          flex-shrink: 0;
+        }
+        .section-toggle {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          width: 100%;
+          padding: 8px;
+          background: none;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          color: var(--text-secondary);
+          text-align: left;
+          transition: background 0.2s;
+        }
+        .section-toggle:hover {
+          background: var(--bg-tertiary);
         }
         .section-title {
           font-size: 0.75rem;
@@ -95,7 +146,37 @@ export function FilterSidebar({ selectedCategory, onSelectCategory }: Props) {
           text-transform: uppercase;
           letter-spacing: 0.5px;
           color: var(--text-secondary);
-          margin-bottom: 8px;
+        }
+        .current-filter {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 5px;
+          font-size: 0.78rem;
+          color: var(--accent);
+        }
+        .current-filter span {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .section-toggle :global(.toggle-chevron) {
+          margin-left: auto;
+          flex-shrink: 0;
+          transition: transform 0.2s var(--ease-out-expo);
+        }
+        .current-filter + :global(.toggle-chevron) {
+          margin-left: 0;
+        }
+        .section-toggle :global(.toggle-chevron.open) {
+          transform: rotate(180deg);
+        }
+        .filter-list {
+          padding: 2px 0 6px;
+          max-height: 40vh;
+          overflow-y: auto;
         }
         .filter-btn {
           display: flex;

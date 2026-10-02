@@ -305,6 +305,29 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         .message.assistant:hover {
           border-color: var(--border);
         }
+        @media (max-width: 560px) {
+          .message {
+            padding-left: 12px;
+            padding-right: 12px;
+          }
+          .message.assistant {
+            width: auto;
+            margin: 4px 8px;
+            padding: 14px;
+            border-radius: 14px;
+          }
+          .message.assistant .message-avatar {
+            display: none;
+          }
+          .message.user .message-body {
+            max-width: 85%;
+          }
+        }
+        @media (hover: none), (max-width: 560px) {
+          .message.assistant .export-row {
+            opacity: 1;
+          }
+        }
         .message-avatar {
           width: 34px;
           height: 34px;

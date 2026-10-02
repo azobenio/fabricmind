@@ -576,6 +576,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         .messages-area {
           flex: 1;
           overflow-y: auto;
+          overflow-x: hidden;
           padding: 16px 0 8px;
           scroll-behavior: smooth;
         }
@@ -617,14 +618,15 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           padding: 40px 20px;
           animation: fadeInScale 0.6s var(--ease-out-expo) both;
           position: relative;
+          overflow: hidden;
         }
         .welcome-glow {
           position: absolute;
           top: 50%;
           left: 50%;
           transform: translate(-50%, -60%);
-          width: 400px;
-          height: 400px;
+          width: min(400px, 100%);
+          aspect-ratio: 1;
           background: radial-gradient(circle, rgba(0,190,140,0.08) 0%, rgba(0,190,140,0.03) 40%, transparent 70%);
           opacity: 1;
           pointer-events: none;
@@ -745,8 +747,26 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           .suggestions-grid {
             grid-template-columns: 1fr;
           }
+          .welcome {
+            padding: 24px 16px;
+          }
           .welcome h2 {
             font-size: 1.3rem;
+          }
+          .welcome-icon {
+            margin-bottom: 12px;
+          }
+          .welcome-icon :global(svg) {
+            width: 96px;
+            height: 96px;
+          }
+          .welcome-sub {
+            margin-bottom: 24px;
+          }
+        }
+        @media (hover: none), (max-width: 768px) {
+          .welcome-hint {
+            display: none;
           }
         }
         /* ── Follow-up suggestions ── */
@@ -888,6 +908,33 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
         .send-btn:disabled {
           opacity: 0.3;
           cursor: not-allowed;
+        }
+        @media (max-width: 560px) {
+          .input-bar {
+            padding: 10px 12px 6px;
+          }
+          .input-wrapper {
+            flex-wrap: wrap;
+            align-items: center;
+            row-gap: 6px;
+            padding: 8px 10px;
+          }
+          .input-wrapper textarea {
+            order: -1;
+            flex-basis: 100%;
+            padding: 2px 2px 0;
+          }
+          .input-wrapper :global(.provider-selector) {
+            margin-right: auto;
+          }
+          .category-badge {
+            max-width: 40%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .scroll-btn {
+            bottom: 130px;
+          }
         }
         .input-footer {
           text-align: center;

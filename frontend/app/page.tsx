@@ -6,7 +6,7 @@ import { FilterSidebar } from "@/components/FilterSidebar";
 import { HistoryPanel } from "@/components/HistoryPanel";
 import { InstallButton } from "@/components/InstallButton";
 import { warmUpServer, trackEvent } from "@/lib/api";
-import { Plus, PanelLeftOpen, PanelLeftClose, FlaskConical, MessageSquareHeart, X, Settings, BarChart3, GraduationCap } from "lucide-react";
+import { Plus, PanelLeftOpen, FlaskConical, MessageSquareHeart, X, Settings, BarChart3, GraduationCap } from "lucide-react";
 import { FabricMindLogo } from "@/components/FabricMindLogo";
 import { ConstellationBackground } from "@/components/ConstellationBackground";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -18,17 +18,56 @@ import { useLanguage } from "@/lib/i18n";
 
 type ServerStatus = "waking" | "ready" | "error";
 
+const BETA_DISMISSED_KEY = "fabricmind-beta-dismissed";
+
+function isMobileViewport() {
+  return typeof window !== "undefined" && window.innerWidth <= 768;
+}
+
 export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<ServerStatus>("waking");
-  const [showBetaBanner, setShowBetaBanner] = useState(true);
+  const [showBetaBanner, setShowBetaBanner] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
-  const [quizCertification, setQuizCertification] = useState<"DP-600" | "DP-700">("DP-600");
   const { t } = useLanguage();
+
+  useEffect(() => {
+    try {
+      setShowBetaBanner(localStorage.getItem(BETA_DISMISSED_KEY) !== "1");
+    } catch {
+      setShowBetaBanner(true);
+    }
+  }, []);
+
+  function dismissBetaBanner() {
+    setShowBetaBanner(false);
+    try {
+      localStorage.setItem(BETA_DISMISSED_KEY, "1");
+    } catch {}
+  }
+
+  function closeSidebarOnMobile() {
+    if (isMobileViewport()) setSidebarOpen(false);
+  }
+
+  function startNewChat() {
+    setCurrentSessionId(null);
+    closeSidebarOnMobile();
+  }
+
+  function selectSession(id: string | null) {
+    setCurrentSessionId(id);
+    closeSidebarOnMobile();
+  }
+
+  function selectCategory(category: string | null) {
+    setSelectedCategory(category);
+    closeSidebarOnMobile();
+  }
 
   // Warm up the API on first load + track visit
   useEffect(() => {
@@ -134,20 +173,19 @@ export default function Home() {
               {t("banner.feedback")}
             </a>
           </div>
-          <button className="beta-close" onClick={() => setShowBetaBanner(false)}>
+          <button className="beta-close" onClick={dismissBetaBanner} aria-label="Close">
             <X size={14} />
           </button>
         </div>
       )}
 
       {/* App body: sidebar + main */}
-      <div className="app-body">
+      <div className={`app-body ${sidebarOpen ? "menu-open" : ""}`}>
         {/* Mobile overlay */}
         {sidebarOpen && (
           <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />
         )}
 
-        {/* Left sidebar: filters + history */}
         <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
           <div className="sidebar-header">
             <div className="logo-row">
@@ -157,16 +195,39 @@ export default function Home() {
                 </span>
                 FabricMind
               </h1>
-              <div className="header-actions">
-                <button
-                  className="header-icon-btn settings-icon"
-                  onClick={() => setShowSettings(true)}
-                  title="Settings (Ctrl+,)"
-                >
-                  <Settings size={15} />
-                </button>
-              </div>
+              <button
+                className="header-icon-btn sidebar-close"
+                onClick={() => setSidebarOpen(false)}
+                aria-label={t("sidebar.closeMenu")}
+              >
+                <X size={18} />
+              </button>
             </div>
+            <button className="new-chat-btn" onClick={startNewChat}>
+              <Plus size={16} />
+              {t("sidebar.newChat")}
+            </button>
+            <button
+              className="quiz-launch-btn"
+              onClick={() => { setShowQuiz(true); closeSidebarOnMobile(); }}
+            >
+              <GraduationCap size={16} />
+              <span>{t("quiz.launch")}</span>
+            </button>
+          </div>
+
+          <FilterSidebar
+            selectedCategory={selectedCategory}
+            onSelectCategory={selectCategory}
+          />
+
+          <HistoryPanel
+            currentSessionId={currentSessionId}
+            onSelectSession={selectSession}
+          />
+
+          <div className="sidebar-footer">
+            <InstallButton />
             <div className="toolbar-row">
               <LanguageToggle />
               <ThemeToggle />
@@ -177,53 +238,38 @@ export default function Home() {
               >
                 <BarChart3 size={15} />
               </button>
+              <button
+                className="header-icon-btn settings-icon"
+                onClick={() => setShowSettings(true)}
+                title="Settings (Ctrl+,)"
+              >
+                <Settings size={15} />
+              </button>
             </div>
-            <button
-              className="new-chat-btn"
-              onClick={() => setCurrentSessionId(null)}
-            >
-              <Plus size={16} />
-              {t("sidebar.newChat")}
-            </button>
-            <button
-              className="quiz-launch-btn"
-              onClick={() => { setQuizCertification("DP-600"); setShowQuiz(true); }}
-            >
-              <GraduationCap size={16} />
-              <span>{t("quiz.dp600")}</span>
-              <span className="quiz-badge dp600">DP-600</span>
-            </button>
-            <button
-              className="quiz-launch-btn dp700"
-              onClick={() => { setQuizCertification("DP-700"); setShowQuiz(true); }}
-            >
-              <GraduationCap size={16} />
-              <span>{t("quiz.dp700")}</span>
-              <span className="quiz-badge dp700">DP-700</span>
-            </button>
-            <InstallButton />
           </div>
-
-          <FilterSidebar
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-          />
-
-          <HistoryPanel
-            currentSessionId={currentSessionId}
-            onSelectSession={setCurrentSessionId}
-          />
         </aside>
 
-        {/* Main chat area */}
         <main className="chat-main">
-          {/* Mobile toggle */}
-          <button
-            className="sidebar-toggle"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          >
-            {sidebarOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
-          </button>
+          <header className="mobile-header">
+            <button
+              className="header-icon-btn mobile-menu-btn"
+              onClick={() => setSidebarOpen(true)}
+              aria-label={t("sidebar.openMenu")}
+            >
+              <PanelLeftOpen size={20} />
+            </button>
+            <span className="mobile-title">
+              <FabricMindLogo size={22} />
+              FabricMind
+            </span>
+            <button
+              className="header-icon-btn mobile-menu-btn"
+              onClick={startNewChat}
+              aria-label={t("sidebar.newChat")}
+            >
+              <Plus size={20} />
+            </button>
+          </header>
 
           <ChatWindow
             sessionId={currentSessionId}
@@ -236,7 +282,7 @@ export default function Home() {
       {/* Modals */}
       <SettingsPanel open={showSettings} onClose={() => setShowSettings(false)} />
       <AnalyticsPanel open={showAnalytics} onClose={() => setShowAnalytics(false)} />
-      <QuizMode open={showQuiz} onClose={() => setShowQuiz(false)} initialCertification={quizCertification} />
+      <QuizMode open={showQuiz} onClose={() => setShowQuiz(false)} initialCertification="DP-600" />
 
       <style jsx>{`
         .app-layout {
@@ -381,21 +427,32 @@ export default function Home() {
           border-right: 1px solid var(--border);
           display: flex;
           flex-direction: column;
-          overflow-y: auto;
+          overflow: hidden;
           flex-shrink: 0;
         }
 
         .sidebar-header {
-          padding: 20px;
+          padding: 16px;
           border-bottom: 1px solid var(--border);
           background: transparent;
+          flex-shrink: 0;
         }
 
         .logo-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 16px;
+          margin-bottom: 14px;
+        }
+
+        .header-icon-btn.sidebar-close {
+          display: none;
+        }
+
+        .sidebar-footer {
+          flex-shrink: 0;
+          padding: 2px 16px 12px;
+          border-top: 1px solid var(--border);
         }
 
         .logo {
@@ -467,32 +524,12 @@ export default function Home() {
         .quiz-launch-btn:active {
           transform: scale(0.98);
         }
-        .quiz-launch-btn.dp700 {
-          border-color: #6366f1;
-          color: #6366f1;
-          margin-top: 4px;
-        }
-        .quiz-launch-btn.dp700:hover {
-          background: rgba(99, 102, 241, 0.1);
-        }
-        .quiz-badge {
-          font-size: 0.6rem;
-          font-weight: 800;
-          padding: 2px 6px;
-          background: var(--accent);
-          color: white;
-          border-radius: 4px;
-          letter-spacing: 0.5px;
-        }
-        .quiz-badge.dp700 {
-          background: #6366f1;
-        }
 
         .toolbar-row {
           display: flex;
           align-items: center;
           gap: 6px;
-          margin-bottom: 12px;
+          margin-top: 10px;
         }
 
         .new-chat-btn {
@@ -530,26 +567,8 @@ export default function Home() {
           background: var(--chat-bg);
         }
 
-        .sidebar-toggle {
+        .mobile-header {
           display: none;
-          position: absolute;
-          top: 16px;
-          left: 16px;
-          z-index: 20;
-          background: var(--bg-tertiary);
-          border: 1px solid var(--border);
-          color: var(--text-primary);
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
-          cursor: pointer;
-          align-items: center;
-          justify-content: center;
-          transition: background 0.2s, border-color 0.2s;
-        }
-        .sidebar-toggle:hover {
-          border-color: var(--accent);
-          background: var(--accent-dim);
         }
 
         .sidebar-overlay {
@@ -561,18 +580,53 @@ export default function Home() {
             position: fixed;
             top: 0;
             left: 0;
-            height: 100vh;
+            height: 100dvh;
+            width: min(320px, 86vw);
+            min-width: 0;
             z-index: 30;
+            background: var(--bg-secondary);
             transform: translateX(-100%);
             transition: transform 0.3s var(--ease-out-expo);
           }
           .sidebar.open {
             transform: translateX(0);
           }
-          .sidebar-toggle {
+          .header-icon-btn.sidebar-close {
+            display: flex;
+          }
+          .app-body.menu-open {
+            z-index: 100;
+          }
+          .mobile-header {
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            flex-shrink: 0;
+            z-index: 5;
+          }
+          .mobile-menu-btn {
+            width: 40px;
+            height: 40px;
+          }
+          .mobile-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-primary);
+          }
+          .beta-banner {
+            padding: 6px 12px;
+          }
+          .beta-text {
+            display: none;
           }
           .sidebar-overlay {
             display: block;

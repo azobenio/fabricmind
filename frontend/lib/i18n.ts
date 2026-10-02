@@ -48,7 +48,12 @@ const translations = {
     "history.noResults": "No matching conversations",
 
     // Sidebar
-    "sidebar.newChat": "New Chat",
+    "sidebar.newChat": "New chat",
+    "sidebar.categories": "Categories",
+    "sidebar.allTopics": "All topics",
+    "sidebar.install": "Install app",
+    "sidebar.openMenu": "Open menu",
+    "sidebar.closeMenu": "Close menu",
 
     // Banners
     "banner.waking": "Waking up the server... This may take up to 50 seconds on first visit.",
@@ -71,8 +76,7 @@ const translations = {
 
     // Quiz
     "quiz.title": "Quiz Mode",
-    "quiz.dp600": "Quiz Mode",
-    "quiz.dp700": "Quiz Mode",
+    "quiz.launch": "Quiz DP-600 · DP-700",
 
     // Language
     "lang.switch": "FR",
@@ -119,7 +123,12 @@ const translations = {
     "history.noResults": "Aucun résultat",
 
     // Sidebar
-    "sidebar.newChat": "Nouvelle Discussion",
+    "sidebar.newChat": "Nouvelle discussion",
+    "sidebar.categories": "Catégories",
+    "sidebar.allTopics": "Tous les sujets",
+    "sidebar.install": "Installer l'app",
+    "sidebar.openMenu": "Ouvrir le menu",
+    "sidebar.closeMenu": "Fermer le menu",
 
     // Banners
     "banner.waking": "Démarrage du serveur... Cela peut prendre jusqu'à 50 secondes lors de la première visite.",
@@ -142,8 +151,7 @@ const translations = {
 
     // Quiz
     "quiz.title": "Mode Quiz",
-    "quiz.dp600": "Mode Quiz",
-    "quiz.dp700": "Mode Quiz",
+    "quiz.launch": "Quiz DP-600 · DP-700",
 
     // Language
     "lang.switch": "EN",
