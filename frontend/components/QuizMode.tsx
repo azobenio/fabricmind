@@ -23,6 +23,7 @@ import {
   Brain,
   BookOpen,
   Cpu,
+  ExternalLink,
 } from "lucide-react";
 
 type Certification = "DP-600" | "DP-700";
@@ -514,6 +515,15 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                   </div>
                 </button>
               </div>
+              <p className="practice-note">
+                {quizSource === "exam"
+                  ? (language === "fr"
+                      ? "Questions originales rédigées à partir de Microsoft Learn — elles ne proviennent pas de l'examen. Chaque réponse renvoie à sa source."
+                      : "Original questions written from Microsoft Learn — they don't come from the exam. Each answer links to its source.")
+                  : (language === "fr"
+                      ? "Questions générées à partir de la documentation Microsoft Fabric indexée."
+                      : "Questions generated from the indexed Microsoft Fabric documentation.")}
+              </p>
             </div>
 
             {/* Certification */}
@@ -797,6 +807,18 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                     </strong>{" "}
                     {currentQuestion.explanation}
                   </p>
+                  {currentQuestion.source_url && (
+                    <a
+                      className="learn-source"
+                      href={currentQuestion.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <BookOpen size={13} />
+                      {language === "fr" ? "Source : Microsoft Learn" : "Source: Microsoft Learn"}
+                      <ExternalLink size={12} />
+                    </a>
+                  )}
                 </div>
               )}
             </div>
@@ -1606,6 +1628,25 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         }
         .explanation.wrong strong {
           color: var(--error);
+        }
+        .learn-source {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 10px;
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: var(--accent);
+          text-decoration: none;
+        }
+        .learn-source:hover {
+          text-decoration: underline;
+        }
+        .practice-note {
+          margin-top: 8px;
+          font-size: 0.72rem;
+          line-height: 1.4;
+          color: var(--text-secondary);
         }
 
         /* Navigation */

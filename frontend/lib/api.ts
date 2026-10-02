@@ -199,6 +199,7 @@ export interface QuizQuestion {
   explanation: string;
   source_hint: string;
   difficulty: string;
+  source_url?: string;
 }
 
 export async function generateQuiz(
