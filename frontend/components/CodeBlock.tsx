@@ -90,7 +90,7 @@ export function CodeBlock({ language, children }: Props) {
           transition: border-color 0.2s;
         }
         .code-block:hover {
-          border-color: rgba(0, 190, 140, 0.3);
+          border-color: rgba(var(--accent-rgb), 0.3);
         }
         .code-header {
           display: flex;

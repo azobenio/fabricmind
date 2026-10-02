@@ -80,7 +80,7 @@ const CERT_CONFIG: Record<Certification, {
       fr: "Fabric Analytics Engineer Associate",
     },
     topics: DP600_TOPICS,
-    color: "#00be8c",
+    color: "var(--accent)",
   },
   "DP-700": {
     label: { en: "DP-700", fr: "DP-700" },
@@ -89,16 +89,16 @@ const CERT_CONFIG: Record<Certification, {
       fr: "Fabric Data Engineer Associate",
     },
     topics: DP700_TOPICS,
-    color: "#6366f1",
+    color: "var(--info)",
   },
 };
 
 const ALL_TOPICS = [...DP600_TOPICS, ...DP700_TOPICS];
 
 const DIFFICULTY_CONFIG: Record<Difficulty, { label: { en: string; fr: string }; color: string; icon: React.ReactNode }> = {
-  beginner: { label: { en: "Beginner", fr: "Débutant" }, color: "#22c55e", icon: <Target size={16} /> },
-  intermediate: { label: { en: "Intermediate", fr: "Intermédiaire" }, color: "#f59e0b", icon: <Zap size={16} /> },
-  advanced: { label: { en: "Advanced", fr: "Avancé" }, color: "#ef4444", icon: <Brain size={16} /> },
+  beginner: { label: { en: "Beginner", fr: "Débutant" }, color: "var(--success)", icon: <Target size={16} /> },
+  intermediate: { label: { en: "Intermediate", fr: "Intermédiaire" }, color: "var(--warning)", icon: <Zap size={16} /> },
+  advanced: { label: { en: "Advanced", fr: "Avancé" }, color: "var(--error)", icon: <Brain size={16} /> },
 };
 
 export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Props) {
@@ -420,7 +420,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
                             background: data.avgPercent >= 70
                               ? "var(--success)"
                               : data.avgPercent >= 50
-                              ? "#f59e0b"
+                              ? "var(--warning)"
                               : "var(--error)",
                           }}
                         />
@@ -1097,8 +1097,8 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         .quiz-error {
           margin: 16px 24px 0;
           padding: 12px 16px;
-          background: rgba(239, 68, 68, 0.1);
-          border: 1px solid rgba(239, 68, 68, 0.3);
+          background: color-mix(in srgb, var(--error) 10%, transparent);
+          border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
           border-radius: 10px;
           color: var(--error);
           font-size: 0.82rem;
@@ -1130,20 +1130,20 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           background: rgba(0, 0, 0, 0.15);
         }
         .source-btn.active.exam {
-          border-color: #f59e0b;
-          background: rgba(245, 158, 11, 0.1);
-          box-shadow: 0 0 0 1px #f59e0b;
-        }
-        .source-btn.active.exam svg {
-          color: #f59e0b;
-        }
-        .source-btn.active.ai {
           border-color: var(--accent);
-          background: rgba(0, 190, 140, 0.1);
+          background: rgba(var(--accent-rgb), 0.1);
           box-shadow: 0 0 0 1px var(--accent);
         }
-        .source-btn.active.ai svg {
+        .source-btn.active.exam svg {
           color: var(--accent);
+        }
+        .source-btn.active.ai {
+          border-color: var(--info);
+          background: rgba(var(--info-rgb), 0.1);
+          box-shadow: 0 0 0 1px var(--info);
+        }
+        .source-btn.active.ai svg {
+          color: var(--info);
         }
         .source-btn-text {
           display: flex;
@@ -1160,7 +1160,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           line-height: 1.3;
         }
         .exam-badge {
-          color: #f59e0b !important;
+          color: var(--accent) !important;
           display: flex;
           align-items: center;
           gap: 4px;
@@ -1191,7 +1191,7 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         }
         .cert-btn.active {
           border-color: var(--cert-color);
-          background: rgba(0, 0, 0, 0.2);
+          background: color-mix(in srgb, var(--cert-color) 10%, transparent);
           box-shadow: 0 0 0 1px var(--cert-color);
         }
         .cert-btn.active .cert-btn-name {
@@ -1444,12 +1444,12 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         }
         .qnav-btn.correct {
           border-color: var(--success);
-          background: rgba(34, 197, 94, 0.15);
+          background: color-mix(in srgb, var(--success) 15%, transparent);
           color: var(--success);
         }
         .qnav-btn.wrong {
           border-color: var(--error);
-          background: rgba(239, 68, 68, 0.15);
+          background: color-mix(in srgb, var(--error) 15%, transparent);
           color: var(--error);
         }
         .qnav-btn.current.correct {
@@ -1520,17 +1520,17 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
         }
         .option-btn.correct {
           border-color: var(--success);
-          background: rgba(34, 197, 94, 0.1);
+          background: color-mix(in srgb, var(--success) 10%, transparent);
           color: var(--success);
         }
         .option-btn.wrong {
           border-color: var(--error);
-          background: rgba(239, 68, 68, 0.1);
+          background: color-mix(in srgb, var(--error) 10%, transparent);
           color: var(--error);
         }
         .option-btn.selected {
           border-color: var(--accent);
-          background: rgba(16, 185, 129, 0.1);
+          background: rgba(var(--accent-rgb), 0.1);
         }
         .option-btn.faded {
           opacity: 0.4;
@@ -1592,16 +1592,16 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           animation: fadeIn 0.3s var(--ease-out-expo) both;
         }
         .explanation.correct {
-          background: rgba(34, 197, 94, 0.08);
-          border: 1px solid rgba(34, 197, 94, 0.2);
+          background: color-mix(in srgb, var(--success) 8%, transparent);
+          border: 1px solid color-mix(in srgb, var(--success) 20%, transparent);
           color: var(--text-primary);
         }
         .explanation.correct strong {
           color: var(--success);
         }
         .explanation.wrong {
-          background: rgba(239, 68, 68, 0.08);
-          border: 1px solid rgba(239, 68, 68, 0.2);
+          background: color-mix(in srgb, var(--error) 8%, transparent);
+          border: 1px solid color-mix(in srgb, var(--error) 20%, transparent);
           color: var(--text-primary);
         }
         .explanation.wrong strong {
@@ -1660,11 +1660,11 @@ export function QuizMode({ open, onClose, initialCertification = "DP-600" }: Pro
           border: 2px solid transparent;
         }
         .score-card.passed {
-          border-color: rgba(34, 197, 94, 0.3);
+          border-color: color-mix(in srgb, var(--success) 30%, transparent);
           color: var(--success);
         }
         .score-card.failed {
-          border-color: rgba(239, 68, 68, 0.2);
+          border-color: color-mix(in srgb, var(--error) 20%, transparent);
           color: var(--error);
         }
         .score-value {

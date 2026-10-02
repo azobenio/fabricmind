@@ -4,8 +4,8 @@
   "description": "RAG-powered Q&A on Microsoft Fabric documentation with cited sources.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0a0f",
-  "theme_color": "#00be8c",
+  "background_color": "#1f1f1f",
+  "theme_color": "#117865",
   "orientation": "any",
   "categories": ["education", "productivity", "utilities"],
   "icons": [

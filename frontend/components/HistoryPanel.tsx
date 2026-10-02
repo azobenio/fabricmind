@@ -365,12 +365,12 @@ export function HistoryPanel({ currentSessionId, onSelectSession }: Props) {
           background: var(--accent-dim);
         }
         .share-btn:hover {
-          color: #818cf8;
-          background: rgba(99, 102, 241, 0.1);
+          color: var(--info);
+          background: rgba(var(--info-rgb), 0.1);
         }
         .delete-btn:hover {
           color: var(--error);
-          background: rgba(239, 68, 68, 0.1);
+          background: color-mix(in srgb, var(--error) 10%, transparent);
         }
       `}</style>
     </div>

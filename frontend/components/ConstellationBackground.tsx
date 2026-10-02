@@ -54,7 +54,7 @@ export function ConstellationBackground() {
         const jitterX = (sr(seed * 7 + 1) - 0.5) * cellW * 0.8;
         const jitterY = (sr(seed * 13 + 3) - 0.5) * cellH * 0.8;
 
-        const colors = ["#ffffff", "#e0fff6", "#d4fcef", "#c8ffe4", "#b0f0e0"];
+        const colors = ["#ffffff", "#e3f7ef", "#c0ecdd", "#9ee0cb", "#78d3b9"];
         dots.push({
           id: id++,
           x: col * cellW + cellW / 2 + jitterX,
@@ -146,13 +146,13 @@ export function ConstellationBackground() {
         }
 
         .connect-line {
-          stroke: rgba(0, 190, 140, 0.18);
+          stroke: rgba(var(--accent-rgb), 0.18);
           stroke-width: 0.15;
           animation: lineFade 5s ease-in-out infinite alternate;
         }
 
         .stream-line {
-          stroke: rgba(0, 190, 140, 0.28);
+          stroke: rgba(var(--accent-rgb), 0.28);
           stroke-width: 0.12;
           stroke-dasharray: 0.8 1.2;
           animation: streamMove 3s linear infinite;
@@ -165,8 +165,8 @@ export function ConstellationBackground() {
           background: #ffffff;
           box-shadow:
             0 0 4px rgba(255, 255, 255, 0.9),
-            0 0 12px rgba(0, 190, 140, 0.6),
-            0 0 30px rgba(0, 190, 140, 0.2);
+            0 0 12px rgba(var(--accent-rgb), 0.6),
+            0 0 30px rgba(var(--accent-rgb), 0.2);
           animation: drift 6s ease-in-out infinite alternate;
           will-change: transform, opacity;
         }
@@ -182,7 +182,7 @@ export function ConstellationBackground() {
         .g1 {
           width: 500px;
           height: 500px;
-          background: rgba(0, 190, 140, 0.12);
+          background: rgba(var(--accent-rgb), 0.12);
           top: 5%;
           right: 15%;
         }
@@ -199,7 +199,7 @@ export function ConstellationBackground() {
         .g3 {
           width: 350px;
           height: 350px;
-          background: rgba(100, 255, 218, 0.06);
+          background: rgba(120, 211, 185, 0.06);
           top: 40%;
           left: 45%;
           animation-delay: -14s;

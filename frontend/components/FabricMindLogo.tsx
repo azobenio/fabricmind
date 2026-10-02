@@ -13,33 +13,33 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
       <defs>
         {/* Stem gradient — dark teal */}
         <linearGradient id="fStem" x1="0" y1="0" x2="0.3" y2="1">
-          <stop offset="0%" stopColor="#00796b" />
-          <stop offset="100%" stopColor="#004d40" />
+          <stop offset="0%" stopColor="#0c695a" />
+          <stop offset="100%" stopColor="#054d43" />
         </linearGradient>
 
         {/* Top bar gradient — bright green */}
         <linearGradient id="fTop" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#00be8c" />
-          <stop offset="100%" stopColor="#32e69c" />
+          <stop offset="0%" stopColor="#2aac94" />
+          <stop offset="100%" stopColor="#52c7aa" />
         </linearGradient>
 
         {/* Middle bar gradient */}
         <linearGradient id="fMid" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#009c8c" />
-          <stop offset="100%" stopColor="#1ed28a" />
+          <stop offset="0%" stopColor="#1f937e" />
+          <stop offset="100%" stopColor="#52c7aa" />
         </linearGradient>
 
         {/* Ring gradient */}
         <linearGradient id="gRing" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00be8c" stopOpacity={0.7} />
+          <stop offset="0%" stopColor="#2aac94" stopOpacity={0.7} />
           <stop offset="50%" stopColor="#26c6da" stopOpacity={0.4} />
-          <stop offset="100%" stopColor="#00be8c" stopOpacity={0.7} />
+          <stop offset="100%" stopColor="#2aac94" stopOpacity={0.7} />
         </linearGradient>
 
         <linearGradient id="gTeal" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#004d40" />
-          <stop offset="50%" stopColor="#00897b" />
-          <stop offset="100%" stopColor="#00be8c" />
+          <stop offset="0%" stopColor="#054d43" />
+          <stop offset="50%" stopColor="#117865" />
+          <stop offset="100%" stopColor="#2aac94" />
         </linearGradient>
 
         {/* Filters */}
@@ -72,7 +72,7 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
         {/* Hex data pattern */}
         <pattern id="hex" x="0" y="0" width="24" height="21" patternUnits="userSpaceOnUse">
           <polygon points="12,1 19,5 19,14 12,18 5,14 5,5"
-            fill="none" stroke="rgba(0,190,140,0.1)" strokeWidth="0.5" />
+            fill="none" stroke="rgba(42,172,148,0.1)" strokeWidth="0.5" />
         </pattern>
 
         <radialGradient id="maskGrad" cx="50%" cy="50%" r="50%">
@@ -85,7 +85,7 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
       </defs>
 
       {/* ── BACKGROUND CIRCLE — glass effect ── */}
-      <circle cx="150" cy="150" r="112" fill="rgba(10,10,15,0.5)" stroke="url(#gRing)" strokeWidth="1.5" opacity="0.9">
+      <circle cx="150" cy="150" r="112" fill="rgba(20,20,20,0.5)" stroke="url(#gRing)" strokeWidth="1.5" opacity="0.9">
         <animate attributeName="stroke-dasharray" values="0 705;705 0;0 705" dur="8s" repeatCount="indefinite" />
       </circle>
       {/* Inner subtle gradient fill */}
@@ -110,15 +110,15 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
 
       {/* ── CARDINAL NODES ── */}
       <g filter="url(#glow)">
-        <circle cx="150" cy="38" r="4" fill="#64ffda">
+        <circle cx="150" cy="38" r="4" fill="#9ee0cb">
           <animate attributeName="r" values="3;5.5;3" dur="2.6s" repeatCount="indefinite" />
           <animate attributeName="opacity" values=".6;1;.6" dur="2.6s" repeatCount="indefinite" />
         </circle>
-        <circle cx="262" cy="150" r="4" fill="#00be8c">
+        <circle cx="262" cy="150" r="4" fill="#2aac94">
           <animate attributeName="r" values="3;5.5;3" dur="2.2s" repeatCount="indefinite" />
           <animate attributeName="opacity" values=".6;1;.6" dur="2.2s" repeatCount="indefinite" />
         </circle>
-        <circle cx="150" cy="262" r="4" fill="#00897b">
+        <circle cx="150" cy="262" r="4" fill="#117865">
           <animate attributeName="r" values="3;5.5;3" dur="2.8s" repeatCount="indefinite" />
           <animate attributeName="opacity" values=".6;1;.6" dur="2.8s" repeatCount="indefinite" />
         </circle>
@@ -131,7 +131,7 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
       {/* ── THE GEOMETRIC "F" — parallelogram style ── */}
       <g filter="url(#neon)">
         {/* Subtle glow behind F */}
-        <ellipse cx="150" cy="150" rx="50" ry="60" fill="rgba(0,190,140,.05)" />
+        <ellipse cx="150" cy="150" rx="50" ry="60" fill="rgba(42,172,148,.05)" />
 
         {/* Stem — vertical parallelogram leaning right at top */}
         <polygon
@@ -154,38 +154,38 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
         {/* Overlap highlight — top bar / stem intersection */}
         <polygon
           points="138,75 160,75 152,108 130,108"
-          fill="#14c896" opacity="0.18"
+          fill="#52c7aa" opacity="0.18"
         />
 
         {/* Overlap highlight — mid bar / stem intersection */}
         <polygon
           points="129,143 148,143 144,172 125,172"
-          fill="#10b080" opacity="0.14"
+          fill="#1f937e" opacity="0.14"
         />
 
         {/* Neural glow nodes at key vertices */}
-        <circle cx="228" cy="91" r="4.5" fill="#32e696" opacity="0.85" filter="url(#glow)">
+        <circle cx="228" cy="91" r="4.5" fill="#52c7aa" opacity="0.85" filter="url(#glow)">
           <animate attributeName="r" values="3.5;5.5;3.5" dur="2s" repeatCount="indefinite" />
         </circle>
-        <circle cx="228" cy="91" r="1.8" fill="#c8ffe4" opacity="0.9" />
+        <circle cx="228" cy="91" r="1.8" fill="#c0ecdd" opacity="0.9" />
 
-        <circle cx="198" cy="157" r="3.8" fill="#32e696" opacity="0.75" filter="url(#glow)">
+        <circle cx="198" cy="157" r="3.8" fill="#52c7aa" opacity="0.75" filter="url(#glow)">
           <animate attributeName="r" values="3;5;3" dur="2.2s" repeatCount="indefinite" />
         </circle>
-        <circle cx="198" cy="157" r="1.5" fill="#c8ffe4" opacity="0.85" />
+        <circle cx="198" cy="157" r="1.5" fill="#c0ecdd" opacity="0.85" />
 
-        <circle cx="118" cy="225" r="3.5" fill="#32e696" opacity="0.65" filter="url(#glow)">
+        <circle cx="118" cy="225" r="3.5" fill="#52c7aa" opacity="0.65" filter="url(#glow)">
           <animate attributeName="r" values="2.5;4.5;2.5" dur="2.4s" repeatCount="indefinite" />
         </circle>
-        <circle cx="118" cy="225" r="1.3" fill="#c8ffe4" opacity="0.8" />
+        <circle cx="118" cy="225" r="1.3" fill="#c0ecdd" opacity="0.8" />
 
         {/* Small accent nodes */}
-        <circle cx="148" cy="91" r="2.5" fill="#32e696" opacity="0.5" filter="url(#glow)" />
-        <circle cx="132" cy="157" r="2.5" fill="#32e696" opacity="0.5" filter="url(#glow)" />
+        <circle cx="148" cy="91" r="2.5" fill="#52c7aa" opacity="0.5" filter="url(#glow)" />
+        <circle cx="132" cy="157" r="2.5" fill="#52c7aa" opacity="0.5" filter="url(#glow)" />
       </g>
 
       {/* ── NEURAL CONNECTIONS between nodes ── */}
-      <g opacity="0.2" strokeWidth="1.2" fill="none" stroke="#32e696">
+      <g opacity="0.2" strokeWidth="1.2" fill="none" stroke="#52c7aa">
         <line x1="228" y1="91" x2="148" y2="91" />
         <line x1="198" y1="157" x2="132" y2="157" />
         <line x1="148" y1="91" x2="132" y2="157" />
@@ -197,7 +197,7 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
       <g filter="url(#softGlow)">
         {/* Stream 1 — top right */}
         <path d="M 228 88 Q 248 80 260 68 Q 268 58 278 54"
-          fill="none" stroke="#00be8c" strokeWidth="1.5" strokeDasharray="6 4" opacity="0.7">
+          fill="none" stroke="#2aac94" strokeWidth="1.5" strokeDasharray="6 4" opacity="0.7">
           <animate attributeName="stroke-dashoffset" from="0" to="-20" dur="0.9s" repeatCount="indefinite" />
         </path>
 
@@ -209,14 +209,14 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
 
         {/* Stream 3 — bottom right */}
         <path d="M 162 222 Q 200 232 228 242 Q 248 248 268 250"
-          fill="none" stroke="#00897b" strokeWidth="1.5" strokeDasharray="6 4" opacity="0.7">
+          fill="none" stroke="#117865" strokeWidth="1.5" strokeDasharray="6 4" opacity="0.7">
           <animate attributeName="stroke-dashoffset" from="0" to="-20" dur="1s" repeatCount="indefinite" />
         </path>
 
         {/* Endpoint — triangle */}
         <g transform="translate(278,54)" filter="url(#glow)">
-          <circle r="5" fill="#00be8c" opacity=".1" />
-          <polygon points="0,-4.5 3.9,2.2 -3.9,2.2" fill="#64ffda" opacity=".8">
+          <circle r="5" fill="#2aac94" opacity=".1" />
+          <polygon points="0,-4.5 3.9,2.2 -3.9,2.2" fill="#9ee0cb" opacity=".8">
             <animate attributeName="opacity" values=".5;1;.5" dur="1.5s" repeatCount="indefinite" />
           </polygon>
         </g>
@@ -232,7 +232,7 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
 
         {/* Endpoint — rotating square */}
         <g transform="translate(268,250)" filter="url(#glow)">
-          <circle r="5" fill="#00897b" opacity=".1" />
+          <circle r="5" fill="#117865" opacity=".1" />
           <rect x="-3.5" y="-3.5" width="7" height="7" rx="1.2" fill="#26c6da" opacity=".8">
             <animate attributeName="opacity" values=".5;1;.5" dur="1.8s" repeatCount="indefinite" />
             <animateTransform attributeName="transform" type="rotate"
@@ -241,7 +241,7 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
         </g>
 
         {/* Flowing particles */}
-        <circle r="2" fill="#64ffda" filter="url(#glow)" opacity="0">
+        <circle r="2" fill="#9ee0cb" filter="url(#glow)" opacity="0">
           <animateMotion dur="1.3s" repeatCount="indefinite"
             path="M 228 88 Q 248 80 260 68 Q 268 58 278 54" />
           <animate attributeName="opacity" values="0;.85;0" dur="1.3s" repeatCount="indefinite" />
@@ -251,7 +251,7 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
             path="M 198 155 Q 225 152 245 148 Q 260 144 278 140" />
           <animate attributeName="opacity" values="0;.85;0" dur="1.1s" repeatCount="indefinite" begin="0.3s" />
         </circle>
-        <circle r="2" fill="#00be8c" filter="url(#glow)" opacity="0">
+        <circle r="2" fill="#2aac94" filter="url(#glow)" opacity="0">
           <animateMotion dur="1.4s" repeatCount="indefinite" begin="0.6s"
             path="M 162 222 Q 200 232 228 242 Q 248 248 268 250" />
           <animate attributeName="opacity" values="0;.85;0" dur="1.4s" repeatCount="indefinite" begin="0.6s" />
@@ -260,15 +260,15 @@ export function FabricMindLogo({ size = 28 }: { size?: number }) {
 
       {/* ── SUBTLE CORNER ACCENTS ── */}
       <path d="M 32 52 L 38 46 L 44 52 L 38 58 Z"
-        fill="none" stroke="#00897b" strokeWidth="1" opacity=".4">
+        fill="none" stroke="#117865" strokeWidth="1" opacity=".4">
         <animateTransform attributeName="transform" type="rotate"
           from="0 38 52" to="360 38 52" dur="12s" repeatCount="indefinite" />
       </path>
 
       <g opacity=".35" transform="translate(268,48)">
-        <line x1="0" y1="-5" x2="0" y2="5" stroke="#00be8c" strokeWidth="1.2" />
-        <line x1="-5" y1="0" x2="5" y2="0" stroke="#00be8c" strokeWidth="1.2" />
-        <circle cx="0" cy="0" r="2" fill="#64ffda" filter="url(#glow)">
+        <line x1="0" y1="-5" x2="0" y2="5" stroke="#2aac94" strokeWidth="1.2" />
+        <line x1="-5" y1="0" x2="5" y2="0" stroke="#2aac94" strokeWidth="1.2" />
+        <circle cx="0" cy="0" r="2" fill="#9ee0cb" filter="url(#glow)">
           <animate attributeName="r" values="1.5;3;1.5" dur="2s" repeatCount="indefinite" />
         </circle>
       </g>

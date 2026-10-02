@@ -308,9 +308,9 @@ export default function Home() {
         .status-banner.waking {
           background: linear-gradient(
             90deg,
-            rgba(0, 190, 140, 0.15),
-            rgba(50, 230, 156, 0.15),
-            rgba(0, 190, 140, 0.15)
+            rgba(var(--accent-rgb), 0.15),
+            rgba(var(--accent-rgb), 0.15),
+            rgba(var(--accent-rgb), 0.15)
           );
           background-size: 200% 100%;
           animation: shimmer 3s ease infinite, fadeIn 0.4s var(--ease-out-expo) both;
@@ -318,7 +318,7 @@ export default function Home() {
           border-bottom: 1px solid var(--glass-border);
         }
         .status-banner.error {
-          background: rgba(239, 68, 68, 0.15);
+          background: color-mix(in srgb, var(--error) 15%, transparent);
           color: var(--error);
           border-bottom: 1px solid var(--error);
         }
@@ -344,10 +344,10 @@ export default function Home() {
           padding: 8px 20px;
           background: linear-gradient(
             90deg,
-            rgba(34, 197, 94, 0.1),
-            rgba(99, 102, 241, 0.1)
+            rgba(var(--accent-rgb), 0.1),
+            rgba(var(--info-rgb), 0.08)
           );
-          border-bottom: 1px solid rgba(34, 197, 94, 0.2);
+          border-bottom: 1px solid var(--glass-border);
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -366,7 +366,7 @@ export default function Home() {
           font-size: 0.65rem;
           font-weight: 700;
           padding: 2px 6px;
-          background: var(--success);
+          background: var(--accent-strong);
           color: white;
           border-radius: 4px;
           letter-spacing: 0.5px;
@@ -390,7 +390,7 @@ export default function Home() {
           white-space: nowrap;
         }
         .beta-link:hover {
-          background: rgba(0, 190, 140, 0.2);
+          background: rgba(var(--accent-rgb), 0.2);
           transform: scale(1.03);
         }
         .beta-close {

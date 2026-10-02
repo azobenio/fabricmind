@@ -277,7 +277,7 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
           background: var(--accent-gradient);
           border-radius: 18px 18px 4px 18px;
           padding: 11px 16px;
-          box-shadow: 0 2px 12px rgba(0, 190, 140, 0.2);
+          box-shadow: 0 2px 12px rgba(var(--accent-rgb), 0.2);
         }
         .message.user .message-content {
           color: white;
@@ -423,12 +423,12 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         .export-btn.copied {
           border-color: var(--success);
           color: var(--success);
-          background: rgba(34, 197, 94, 0.1);
+          background: color-mix(in srgb, var(--success) 10%, transparent);
         }
         .export-btn.bookmarked {
-          border-color: #f59e0b;
-          color: #f59e0b;
-          background: rgba(245, 158, 11, 0.1);
+          border-color: var(--warning);
+          color: var(--warning);
+          background: color-mix(in srgb, var(--warning) 10%, transparent);
         }
 
         .sources-list {
@@ -483,12 +483,12 @@ export function MessageBubble({ role, content, sources, isLoading, isStreaming, 
         .feedback-btn.active.up {
           border-color: var(--success);
           color: var(--success);
-          background: rgba(34, 197, 94, 0.1);
+          background: color-mix(in srgb, var(--success) 10%, transparent);
         }
         .feedback-btn.active.down {
           border-color: var(--error);
           color: var(--error);
-          background: rgba(239, 68, 68, 0.1);
+          background: color-mix(in srgb, var(--error) 10%, transparent);
         }
         .feedback-btn.faded {
           opacity: 0.3;

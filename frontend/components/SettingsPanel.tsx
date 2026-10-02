@@ -319,7 +319,7 @@ export function SettingsPanel({ open, onClose }: Props) {
         .lang-opt.active {
           background: var(--accent);
           color: white;
-          box-shadow: 0 1px 4px rgba(0, 190, 140, 0.3);
+          box-shadow: 0 1px 4px rgba(var(--accent-rgb), 0.3);
         }
         .lang-opt:not(.active):hover {
           color: var(--text-primary);
@@ -341,7 +341,7 @@ export function SettingsPanel({ open, onClose }: Props) {
         .clear-btn:hover {
           border-color: var(--error);
           color: var(--error);
-          background: rgba(239, 68, 68, 0.1);
+          background: color-mix(in srgb, var(--error) 10%, transparent);
         }
         .clear-btn.confirm {
           border-color: var(--error);

@@ -361,7 +361,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
         .tab-btn.active {
           background: var(--accent);
           color: white;
-          box-shadow: 0 1px 4px rgba(0, 190, 140, 0.3);
+          box-shadow: 0 1px 4px rgba(var(--accent-rgb), 0.3);
         }
         .tab-btn:not(.active):hover {
           color: var(--text-primary);
@@ -401,16 +401,16 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           margin: 0 auto 10px;
         }
         .stat-icon.questions {
-          background: rgba(0, 190, 140, 0.15);
+          background: rgba(var(--accent-rgb), 0.15);
           color: var(--accent);
         }
         .stat-icon.sessions {
-          background: rgba(99, 102, 241, 0.15);
-          color: #818cf8;
+          background: rgba(var(--info-rgb), 0.15);
+          color: var(--info);
         }
         .stat-icon.streak {
-          background: rgba(245, 158, 11, 0.15);
-          color: #f59e0b;
+          background: color-mix(in srgb, var(--warning) 15%, transparent);
+          color: var(--warning);
         }
         .stat-value {
           font-size: 1.8rem;
@@ -464,7 +464,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
         }
         .chart-bar[data-active="true"] {
           background: var(--accent);
-          box-shadow: 0 0 8px rgba(0, 190, 140, 0.3);
+          box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.3);
         }
         .chart-bar-wrapper:hover .chart-bar[data-active="true"] {
           background: var(--accent-hover);
@@ -518,7 +518,7 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           text-align: right;
         }
         .topic-bar-fill.lang {
-          background: #818cf8;
+          background: var(--info);
         }
 
         /* ── 5-column grid for global ── */
@@ -526,16 +526,16 @@ export function AnalyticsPanel({ open, onClose }: Props) {
           grid-template-columns: repeat(5, 1fr);
         }
         .stat-icon.visitors-today {
-          background: rgba(56, 189, 248, 0.15);
-          color: #38bdf8;
+          background: rgba(var(--info-rgb), 0.15);
+          color: var(--info);
         }
         .stat-icon.feedback-up {
-          background: rgba(34, 197, 94, 0.15);
-          color: #22c55e;
+          background: color-mix(in srgb, var(--success) 15%, transparent);
+          color: var(--success);
         }
         .stat-icon.feedback-down {
-          background: rgba(239, 68, 68, 0.15);
-          color: #ef4444;
+          background: color-mix(in srgb, var(--error) 15%, transparent);
+          color: var(--error);
         }
 
         /* ── Loading ── */

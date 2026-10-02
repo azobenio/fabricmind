@@ -65,22 +65,22 @@ export function MermaidDiagram({ chart }: Props) {
           suppressErrorRendering: true,
           theme: "dark",
           themeVariables: {
-            primaryColor: "#00be8c",
-            primaryTextColor: "#e4e4ed",
-            primaryBorderColor: "#00be8c",
-            lineColor: "#9494a8",
-            secondaryColor: "#1a1a2e",
-            tertiaryColor: "#12121a",
-            background: "#12121a",
-            mainBkg: "#1a1a2e",
-            nodeBorder: "#00be8c",
-            clusterBkg: "#0d1117",
-            clusterBorder: "#2a2a3e",
-            titleColor: "#00be8c",
-            edgeLabelBackground: "#12121a",
-            nodeTextColor: "#e4e4ed",
+            primaryColor: "#117865",
+            primaryTextColor: "#ffffff",
+            primaryBorderColor: "#2aac94",
+            lineColor: "#adadad",
+            secondaryColor: "#333333",
+            tertiaryColor: "#292929",
+            background: "#292929",
+            mainBkg: "#333333",
+            nodeBorder: "#2aac94",
+            clusterBkg: "#1f1f1f",
+            clusterBorder: "#3d3d3d",
+            titleColor: "#2aac94",
+            edgeLabelBackground: "#292929",
+            nodeTextColor: "#ffffff",
           },
-          fontFamily: "Inter, sans-serif",
+          fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
           fontSize: 15,
           flowchart: {
             useMaxWidth: false,
@@ -244,7 +244,7 @@ export function MermaidDiagram({ chart }: Props) {
               backdrop-filter: blur(4px);
             }
             .mermaid-modal {
-              background: #0d1117;
+              background: #1f1f1f;
               border: 1px solid var(--accent);
               border-radius: 16px;
               overflow: hidden;
@@ -252,7 +252,7 @@ export function MermaidDiagram({ chart }: Props) {
               max-height: 90vh;
               display: flex;
               flex-direction: column;
-              box-shadow: 0 0 60px rgba(0, 190, 140, 0.15);
+              box-shadow: 0 0 60px rgba(42, 172, 148, 0.15);
             }
             .mermaid-modal-header {
               display: flex;
@@ -321,7 +321,7 @@ export function MermaidDiagram({ chart }: Props) {
         <style jsx>{`
           .mermaid-container {
             margin: 16px 0;
-            background: #0d1117;
+            background: #1f1f1f;
             border: 1px solid var(--border);
             border-radius: 12px;
             overflow: hidden;

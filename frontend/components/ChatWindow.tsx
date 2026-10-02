@@ -627,7 +627,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           transform: translate(-50%, -60%);
           width: min(400px, 100%);
           aspect-ratio: 1;
-          background: radial-gradient(circle, rgba(0,190,140,0.08) 0%, rgba(0,190,140,0.03) 40%, transparent 70%);
+          background: radial-gradient(circle, rgba(var(--accent-rgb), 0.08) 0%, rgba(var(--accent-rgb), 0.03) 40%, transparent 70%);
           opacity: 1;
           pointer-events: none;
           animation: fadeIn 1.2s ease both;
@@ -643,7 +643,7 @@ export function ChatWindow({ sessionId, onSessionCreated, category }: Props) {
           font-size: 1.6rem;
           font-weight: 700;
           margin-bottom: 10px;
-          background: var(--accent-gradient);
+          background: var(--accent-text-gradient);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;

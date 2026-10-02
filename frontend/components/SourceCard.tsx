@@ -11,7 +11,7 @@ interface Props {
 
 function ConfidenceBar({ score }: { score: number }) {
   const pct = Math.round(score * 100);
-  const color = pct >= 80 ? "#00be8c" : pct >= 60 ? "#f59e0b" : "#f87171";
+  const color = pct >= 80 ? "var(--accent)" : pct >= 60 ? "var(--warning)" : "var(--error)";
   const label = pct >= 80 ? "Élevé" : pct >= 60 ? "Moyen" : "Faible";
   return (
     <div className="confidence">
