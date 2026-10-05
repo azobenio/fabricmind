@@ -5,6 +5,18 @@ import { X, MessageSquare, FolderOpen, Flame, Tag, BarChart3, Globe, Users, Thum
 import { getAnalytics } from "@/lib/storage";
 import { getGlobalAnalytics, GlobalAnalytics } from "@/lib/api";
 
+function countryFlag(code: string): string {
+  return String.fromCodePoint(...code.toUpperCase().split("").map((c) => 0x1f1a5 + c.charCodeAt(0)));
+}
+
+function countryName(code: string): string {
+  try {
+    return new Intl.DisplayNames([navigator.language, "en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -248,6 +260,28 @@ export function AnalyticsPanel({ open, onClose }: Props) {
                               />
                             </div>
                             <span className="topic-count">{l.count}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* ── Countries (unique visitors) ── */}
+                  {globalData.top_countries && globalData.top_countries.length > 0 && (
+                    <section className="topics-section">
+                      <h3 className="section-label">Countries</h3>
+                      <div className="topics-list">
+                        {globalData.top_countries.map((c) => (
+                          <div key={c.country} className="topic-row" title={`${c.count} unique visitors`}>
+                            <span className="country-flag">{countryFlag(c.country)}</span>
+                            <span className="topic-name">{countryName(c.country)}</span>
+                            <div className="topic-bar-track">
+                              <div
+                                className="topic-bar-fill country"
+                                style={{ width: `${(c.count / globalData.top_countries![0].count) * 100}%` }}
+                              />
+                            </div>
+                            <span className="topic-count">{c.count}</span>
                           </div>
                         ))}
                       </div>
@@ -519,6 +553,13 @@ export function AnalyticsPanel({ open, onClose }: Props) {
         }
         .topic-bar-fill.lang {
           background: var(--info);
+        }
+        .topic-bar-fill.country {
+          background: var(--accent-strong);
+        }
+        .country-flag {
+          font-size: 0.9rem;
+          line-height: 1;
         }
 
         /* ── 5-column grid for global ── */

@@ -48,6 +48,7 @@ class AnalyticsEvent(BaseModel):
     event: str = Field(..., min_length=1, max_length=50, pattern="^[a-z_]+$")
     category: Optional[str] = Field(default=None, max_length=100)
     language: Optional[str] = Field(default=None, max_length=10, pattern="^[a-z]{2}$")
+    country: Optional[str] = Field(default=None, pattern="^[A-Z]{2}$")
     metadata: Optional[dict] = None
 
 
@@ -60,6 +61,7 @@ class GlobalAnalyticsResponse(BaseModel):
     questions_per_day: list[dict] = []
     top_categories: list[dict] = []
     top_languages: list[dict] = []
+    top_countries: list[dict] = []
 
 
 # ---------- Quiz (DP-600 / DP-700) ----------

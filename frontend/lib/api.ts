@@ -235,26 +235,40 @@ export async function generateQuiz(
 /**
  * Send an anonymous usage event to the backend.
  * Fire-and-forget — never blocks the UI or throws errors.
- * No PII is sent — only event type, category, and language.
+ * No PII is sent — only event type, category, language, and country code.
  */
 export function trackEvent(
   event: string,
   options?: { category?: string | null; language?: string; metadata?: Record<string, unknown> }
 ): void {
-  try {
-    fetch(`${API_URL}/analytics/track`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        event,
-        category: options?.category || null,
-        language: options?.language || "en",
-        metadata: options?.metadata || {},
-      }),
-    }).catch(() => {}); // Silent fail
-  } catch {
-    // Analytics is non-critical
+  getVisitorCountry()
+    .then((country) =>
+      fetch(`${API_URL}/analytics/track`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event,
+          category: options?.category || null,
+          language: options?.language || "en",
+          country,
+          metadata: options?.metadata || {},
+        }),
+      })
+    )
+    .catch(() => {}); // Analytics is non-critical
+}
+
+let countryPromise: Promise<string | null> | null = null;
+
+/** Country code from Vercel geolocation, fetched once per page load. */
+function getVisitorCountry(): Promise<string | null> {
+  if (!countryPromise) {
+    countryPromise = fetch("/api/geo")
+      .then((r) => (r.ok ? r.json() : { country: null }))
+      .then((d: { country: string | null }) => d.country)
+      .catch(() => null);
   }
+  return countryPromise;
 }
 
 // ---------- Provider info ----------
@@ -285,6 +299,7 @@ export interface GlobalAnalytics {
   questions_per_day: { date: string; count: number }[];
   top_categories: { category: string; count: number }[];
   top_languages: { language: string; count: number }[];
+  top_countries?: { country: string; count: number }[];
 }
 
 /**

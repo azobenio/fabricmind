@@ -44,6 +44,7 @@ async def track_event(event: AnalyticsEvent, request: Request):
             "event": event.event,
             "category": event.category,
             "language": event.language,
+            "country": event.country,
             "metadata": event.metadata or {},
             "fingerprint": fingerprint,
         }).execute()
@@ -162,6 +163,23 @@ async def get_global_analytics(x_admin_key: str | None = Header(None)):
             reverse=True,
         )
 
+        # Unique visitors per country (one daily fingerprint counts once per country)
+        country_result = supabase.table("analytics_events") \
+            .select("country, fingerprint") \
+            .eq("event", "visit") \
+            .not_.is_("country", "null") \
+            .execute()
+
+        country_visitors: dict[str, set[str]] = {}
+        for row in country_result.data or []:
+            country_visitors.setdefault(row["country"], set()).add(row.get("fingerprint", ""))
+
+        top_countries = sorted(
+            [{"country": k, "count": len(v)} for k, v in country_visitors.items()],
+            key=lambda x: x["count"],
+            reverse=True,
+        )[:10]
+
         return GlobalAnalyticsResponse(
             total_questions=total_questions,
             total_users=total_users,
@@ -171,6 +189,7 @@ async def get_global_analytics(x_admin_key: str | None = Header(None)):
             questions_per_day=questions_per_day,
             top_categories=top_categories,
             top_languages=top_languages,
+            top_countries=top_countries,
         )
     except Exception as e:
         print(f"[analytics] global error: {e}")
