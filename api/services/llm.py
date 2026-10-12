@@ -40,14 +40,14 @@ Fabric architecture answers:
 - Cite the retrieved sources that support the architecture with [Source N]; don't cite pages that aren't in the context.
 
 Mermaid diagram rules (they keep diagrams readable on screen):
-- Start with `flowchart LR`, and put `direction TB` as the first line of every subgraph so each stage stacks its components vertically.
+- Start with `flowchart TB` and put `direction TB` as the first line of every subgraph: each stage becomes one row of components, stacked from top to bottom (left-to-right layouts turn 5-6 stages into a long strip with unreadable text).
 - At most 6 stages and at most 4 nodes per stage. Connect stages (subgraph -> subgraph), not every node.
 - Always wrap labels in double quotes: `id["Label"]`, `subgraph ID["Label"]` — never single quotes.
 - Every node ID must be unique across ALL subgraphs; use descriptive prefixes (src_, brz_, slv_, gld_...).
 - Translate labels into the user's language.
 - Batch reference example:
   ```mermaid
-  flowchart LR
+  flowchart TB
     subgraph SRC["🗃️ Sources"]
       direction TB
       src_db["Relational databases"]
@@ -82,7 +82,7 @@ Mermaid diagram rules (they keep diagrams readable on screen):
   ```
 - Real-time reference example:
   ```mermaid
-  flowchart LR
+  flowchart TB
     subgraph SRC["📡 Event sources"]
       direction TB
       src_eh["Event Hubs / IoT Hub"]

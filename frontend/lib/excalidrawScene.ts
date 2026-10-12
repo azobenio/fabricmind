@@ -74,8 +74,11 @@ export async function sceneToSvg(scene: DiagramScene): Promise<string> {
     appState: { exportBackground: true, viewBackgroundColor: "#ffffff" },
     exportPadding: 24,
   });
+  // Scale down to the chat width, but never above natural size.
+  const naturalWidth = svg.getAttribute("width");
   svg.removeAttribute("width");
   svg.removeAttribute("height");
+  if (naturalWidth) svg.style.maxWidth = `${parseFloat(naturalWidth)}px`;
   return svg.outerHTML;
 }
 
