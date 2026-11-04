@@ -218,7 +218,7 @@ class GoogleProvider(LLMProvider):
         if config is None:
             config = ProviderConfig(
                 name="google",
-                model=os.environ.get("GOOGLE_MODEL", "gemini-2.0-flash"),
+                model=os.environ.get("GOOGLE_MODEL", "gemini-3.6-flash"),
                 api_key=os.environ.get("GOOGLE_API_KEY", ""),
                 priority=10,  # Primary — free tier (15 RPM, 1M tokens/day)
             )
