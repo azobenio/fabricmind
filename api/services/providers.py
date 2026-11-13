@@ -214,6 +214,11 @@ class AnthropicProvider(LLMProvider):
 class GoogleProvider(LLMProvider):
     """Google Gemini provider."""
 
+    # Output tokens set aside for thinking, per level.
+    THINKING_TOKEN_RESERVE = {"minimal": 512, "low": 2048, "medium": 8192, "high": 16384}
+    # Level left to the model (medium on current Flash models).
+    DEFAULT_THINKING_TOKEN_RESERVE = 8192
+
     def __init__(self, config: ProviderConfig | None = None):
         if config is None:
             config = ProviderConfig(
@@ -224,6 +229,14 @@ class GoogleProvider(LLMProvider):
             )
         super().__init__(config)
         self._client = None
+        # Current Gemini Flash models think before answering (level "medium" by default),
+        # which adds many seconds before the first word. Answers here are written from the
+        # retrieved documentation, so the lowest level is enough. GOOGLE_THINKING_LEVEL
+        # accepts minimal / low / medium / high, or "default" to leave it to the model.
+        # A model that does not support the chosen level rejects the request (gemini-3.8-flash
+        # has no "minimal"): set the variable together with GOOGLE_MODEL.
+        level = os.environ.get("GOOGLE_THINKING_LEVEL", "minimal").strip().lower()
+        self._thinking_level = "" if level in ("", "default") else level
 
     def _get_client(self):
         if self._client is None:
@@ -233,6 +246,28 @@ class GoogleProvider(LLMProvider):
             except ImportError:
                 raise ImportError("pip install google-genai")
         return self._client
+
+    def _build_config(self, system_msg: str, temperature, max_tokens):
+        """Generation settings, with the thinking level and the room it needs."""
+        from google.genai import types
+
+        answer_tokens = max_tokens or self.config.max_tokens
+        settings = {
+            "system_instruction": system_msg,
+            "temperature": temperature or self.config.temperature,
+            # Thinking tokens are taken out of max_output_tokens: without a reserve on top
+            # of the answer budget, the answer is cut short.
+            "max_output_tokens": answer_tokens
+            + self.THINKING_TOKEN_RESERVE.get(self._thinking_level, self.DEFAULT_THINKING_TOKEN_RESERVE),
+        }
+        if self._thinking_level:
+            try:
+                settings["thinking_config"] = types.ThinkingConfig(thinking_level=self._thinking_level)
+            except Exception as e:  # google-genai too old to know thinking_level
+                logger.warning(f"Gemini thinking level not applied ({e}); upgrade google-genai")
+                self._thinking_level = ""
+                settings["max_output_tokens"] = answer_tokens + self.DEFAULT_THINKING_TOKEN_RESERVE
+        return types.GenerateContentConfig(**settings)
 
     async def generate(self, messages, temperature=None, max_tokens=None) -> str:
         client = self._get_client()
@@ -248,12 +283,7 @@ class GoogleProvider(LLMProvider):
             elif msg["role"] == "assistant":
                 contents.append({"role": "model", "parts": [{"text": msg["content"]}]})
 
-        from google.genai import types
-        config = types.GenerateContentConfig(
-            system_instruction=system_msg,
-            temperature=temperature or self.config.temperature,
-            max_output_tokens=max_tokens or self.config.max_tokens,
-        )
+        config = self._build_config(system_msg, temperature, max_tokens)
 
         response = await client.aio.models.generate_content(
             model=self.config.model,
@@ -276,12 +306,7 @@ class GoogleProvider(LLMProvider):
             elif msg["role"] == "assistant":
                 contents.append({"role": "model", "parts": [{"text": msg["content"]}]})
 
-        from google.genai import types
-        config = types.GenerateContentConfig(
-            system_instruction=system_msg,
-            temperature=temperature or self.config.temperature,
-            max_output_tokens=max_tokens or self.config.max_tokens,
-        )
+        config = self._build_config(system_msg, temperature, max_tokens)
 
         async for chunk in await client.aio.models.generate_content_stream(
             model=self.config.model,

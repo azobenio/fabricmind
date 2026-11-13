@@ -211,13 +211,31 @@ Question: {query}"""
     return parse_answer_and_suggestions(raw)
 
 
+FOLLOW_UP_MARKER = "FOLLOW_UP:"
+
+
+def streamable_length(text: str) -> int:
+    """How much of a partially generated answer can be streamed to the client.
+
+    Everything before the FOLLOW_UP line; while the marker has not appeared, a tail that
+    could be its beginning is held back so it never reaches the client in pieces.
+    """
+    marker_at = text.rfind(FOLLOW_UP_MARKER)
+    if marker_at != -1:
+        return marker_at
+    for size in range(min(len(FOLLOW_UP_MARKER) - 1, len(text)), 0, -1):
+        if text.endswith(FOLLOW_UP_MARKER[:size]):
+            return len(text) - size
+    return len(text)
+
+
 def parse_answer_and_suggestions(raw: str) -> tuple[str, list[str]]:
     """Extract the answer and follow-up suggestions from the LLM output."""
     suggestions: list[str] = []
     answer = raw
 
-    if "FOLLOW_UP:" in raw:
-        parts = raw.rsplit("FOLLOW_UP:", 1)
+    if FOLLOW_UP_MARKER in raw:
+        parts = raw.rsplit(FOLLOW_UP_MARKER, 1)
         answer = parts[0].strip()
         raw_suggestions = parts[1].strip()
         suggestions = [s.strip() for s in raw_suggestions.split("|") if s.strip()][:3]
@@ -374,15 +392,23 @@ Question: {query}"""
     messages.append({"role": "user", "content": user_message})
 
     accumulated = ""
+    sent = 0  # characters of `accumulated` already streamed
 
     try:
         # Use provider router for streaming (with automatic fallback)
         async for token in provider_router.generate_stream(messages, preferred_provider=preferred_provider):
             accumulated += token
 
-            # Don't stream the FOLLOW_UP line — buffer it
-            if "FOLLOW_UP:" not in accumulated:
-                yield f"event: token\ndata: {json.dumps({'token': token})}\n\n"
+            # Stream everything up to the FOLLOW_UP line. Providers can deliver large chunks
+            # that hold both the end of the answer and the marker, so cut inside the chunk.
+            end = streamable_length(accumulated)
+            if end > sent:
+                yield f"event: token\ndata: {json.dumps({'token': accumulated[sent:end]})}\n\n"
+                sent = end
+
+        # A held-back tail that turned out not to be the marker.
+        if FOLLOW_UP_MARKER not in accumulated and sent < len(accumulated):
+            yield f"event: token\ndata: {json.dumps({'token': accumulated[sent:]})}\n\n"
 
         # Parse final text for suggestions
         _, suggestions = parse_answer_and_suggestions(accumulated)
