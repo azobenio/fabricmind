@@ -21,6 +21,22 @@ export async function warmUpServer(timeoutMs = 60000): Promise<boolean> {
   }
 }
 
+let wakePromise: Promise<boolean> | null = null;
+
+/**
+ * Wake the server once per page load, whichever page asks first, and count the visit.
+ * `retry` forces a new attempt after a failure.
+ */
+export function ensureServerAwake(retry = false): Promise<boolean> {
+  if (!wakePromise || retry) {
+    wakePromise = warmUpServer().then((ok) => {
+      if (ok && !retry) trackEvent("visit");
+      return ok;
+    });
+  }
+  return wakePromise;
+}
+
 export interface Source {
   title: string;
   url: string;
@@ -107,6 +123,8 @@ export function sendMessageStream(
 
       const decoder = new TextDecoder();
       let buffer = "";
+      // Kept across reads: an "event:" line and its "data:" line can arrive in different chunks.
+      let eventType = "";
 
       while (true) {
         const { done, value } = await reader.read();
@@ -118,7 +136,6 @@ export function sendMessageStream(
         const lines = buffer.split("\n");
         buffer = lines.pop() || ""; // Keep incomplete last line
 
-        let eventType = "";
         for (const line of lines) {
           if (line.startsWith("event: ")) {
             eventType = line.slice(7).trim();
@@ -179,14 +196,20 @@ export async function submitFeedback(
   }
 }
 
-export async function getCategories(): Promise<Category[]> {
-  try {
-    const resp = await fetch(`${API_URL}/categories`);
-    if (!resp.ok) return [];
-    return resp.json();
-  } catch {
-    return [];
+let categoriesPromise: Promise<Category[]> | null = null;
+
+/** Documentation categories, fetched once per page load (a failed fetch is retried on the next call). */
+export function getCategories(): Promise<Category[]> {
+  if (!categoriesPromise) {
+    categoriesPromise = fetch(`${API_URL}/categories`)
+      .then((resp) => (resp.ok ? (resp.json() as Promise<Category[]>) : []))
+      .catch(() => [])
+      .then((categories) => {
+        if (categories.length === 0) categoriesPromise = null;
+        return categories;
+      });
   }
+  return categoriesPromise;
 }
 
 // ---------- Quiz (DP-600 / DP-700) ----------
@@ -241,6 +264,7 @@ export function trackEvent(
   event: string,
   options?: { category?: string | null; language?: string; metadata?: Record<string, unknown> }
 ): void {
+  if (process.env.NEXT_PUBLIC_ANALYTICS === "off") return;
   getVisitorCountry()
     .then((country) =>
       fetch(`${API_URL}/analytics/track`, {
@@ -280,14 +304,20 @@ export interface ProviderInfo {
   message: string;
 }
 
-export async function fetchProviderInfo(): Promise<ProviderInfo | null> {
-  try {
-    const resp = await fetch(`${API_URL}/providers/info`);
-    if (!resp.ok) return null;
-    return resp.json();
-  } catch {
-    return null;
+let providerInfoPromise: Promise<ProviderInfo | null> | null = null;
+
+/** Available LLM providers, fetched once per page load (a failed fetch is retried on the next call). */
+export function fetchProviderInfo(): Promise<ProviderInfo | null> {
+  if (!providerInfoPromise) {
+    providerInfoPromise = fetch(`${API_URL}/providers/info`)
+      .then((resp) => (resp.ok ? (resp.json() as Promise<ProviderInfo>) : null))
+      .catch(() => null)
+      .then((info) => {
+        if (!info) providerInfoPromise = null;
+        return info;
+      });
   }
+  return providerInfoPromise;
 }
 
 export interface GlobalAnalytics {

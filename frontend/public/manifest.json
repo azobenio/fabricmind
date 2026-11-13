@@ -2,7 +2,7 @@
   "name": "FabricMind — Ask Microsoft Fabric Docs",
   "short_name": "FabricMind",
   "description": "RAG-powered Q&A on Microsoft Fabric documentation with cited sources.",
-  "start_url": "/",
+  "start_url": "/chat",
   "display": "standalone",
   "background_color": "#1f1f1f",
   "theme_color": "#117865",

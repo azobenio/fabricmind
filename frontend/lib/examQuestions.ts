@@ -5,7 +5,7 @@
  * They are not real exam questions.
  */
 
-import { QuizQuestion } from "./api";
+import type { QuizQuestion } from "./api";
 
 type Difficulty = "beginner" | "intermediate" | "advanced";
 

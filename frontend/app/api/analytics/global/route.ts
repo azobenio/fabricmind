@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// In local development NEXT_PUBLIC_API_URL can be the relative "/backend" proxy path, which
+// a server-side fetch cannot use: DEV_API_PROXY then holds the real API address.
+const API_URL = process.env.DEV_API_PROXY || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const ADMIN_API_KEY = process.env.ADMIN_API_KEY || "";
 
 /**

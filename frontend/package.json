@@ -1,6 +1,6 @@
 {
   "name": "fabricmind-frontend",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
     "predev": "node scripts/copy-excalidraw-assets.js",
@@ -8,26 +8,31 @@
     "prebuild": "node scripts/copy-excalidraw-assets.js",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.1",
     "@excalidraw/mermaid-to-excalidraw": "^2.2.2",
-    "@types/react-syntax-highlighter": "^15.5.13",
     "lucide-react": "^0.577.0",
-    "mermaid": "^11.13.0",
-    "next": "^14.2.0",
-    "react": "^18.3.0",
-    "react-dom": "^18.3.0",
-    "react-markdown": "^9.0.0",
+    "mermaid": "11.13.0",
+    "next": "16.2.9",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-markdown": "^10.1.0",
     "react-syntax-highlighter": "^16.1.1",
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4",
     "@types/node": "^20.0.0",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/react-syntax-highlighter": "^15.5.13",
     "canvas": "^3.2.1",
+    "tailwindcss": "^4",
     "typescript": "^5.4.0"
+  },
+  "overrides": {
+    "mermaid": "11.13.0"
   }
 }

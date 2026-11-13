@@ -3,6 +3,8 @@
  * All data stays in the browser — no server-side history.
  */
 
+import type { Source } from "./api";
+
 export interface LocalSession {
   id: string;
   title: string;
@@ -16,7 +18,7 @@ export interface LocalMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
-  sources: { title: string; url: string; category: string; heading: string; score: number }[];
+  sources: Source[];
   suggestions?: string[];
   createdAt: string;
 }
@@ -43,6 +45,36 @@ function readJSON<T>(key: string, fallback: T): T {
 function writeJSON(key: string, value: unknown): void {
   if (typeof window === "undefined") return;
   localStorage.setItem(key, JSON.stringify(value));
+  emitChange();
+}
+
+// ---------- change notifications ----------
+
+// Starts at 1 in the browser; 0 is the server snapshot, where nothing is stored (see hooks/useStore.ts).
+let version = 1;
+const listeners = new Set<() => void>();
+
+function emitChange(): void {
+  version++;
+  listeners.forEach((listener) => listener());
+}
+
+function onStorageEvent(e: StorageEvent): void {
+  if (e.key === null || e.key.startsWith("fm_")) emitChange();
+}
+
+/** Subscribe to any change in the stored data, including changes made in another tab. */
+export function subscribeToStorage(listener: () => void): () => void {
+  if (listeners.size === 0) window.addEventListener("storage", onStorageEvent);
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorageEvent);
+  };
+}
+
+export function getStorageVersion(): number {
+  return version;
 }
 
 // ---------- sessions ----------
@@ -113,7 +145,13 @@ export function autoTagSession(id: string, firstMessage: string): void {
     tag = "real-time";
   } else if (msg.includes("admin") || msg.includes("capacity") || msg.includes("governance") || msg.includes("security")) {
     tag = "admin";
-  } else if (msg.includes("copilot") || msg.includes("ai") || msg.includes("machine learning") || msg.includes("ml model")) {
+  } else if (
+    msg.includes("copilot") ||
+    msg.includes("machine learning") ||
+    msg.includes("ml model") ||
+    // "ai" / "ia" as a word of their own: a bare includes("ai") matches most French sentences.
+    /(^|[\s(])(ai|ia)([\s?.,!)]|$)/.test(msg)
+  ) {
     tag = "ai";
   }
   updateSessionTag(id, tag);
@@ -130,8 +168,8 @@ export function touchSession(id: string): void {
 
 export function deleteSession(id: string): void {
   const sessions = getSessions().filter((s) => s.id !== id);
-  writeJSON(SESSIONS_KEY, sessions);
   localStorage.removeItem(`${MESSAGES_PREFIX}${id}`);
+  writeJSON(SESSIONS_KEY, sessions);
 }
 
 // ---------- messages ----------
@@ -191,8 +229,6 @@ export function exportConversationAsMarkdown(sessionId: string): string {
 }
 
 // ---------- analytics ----------
-
-const ANALYTICS_KEY = "fm_analytics";
 
 export interface AnalyticsData {
   totalQuestions: number;
@@ -283,6 +319,8 @@ export interface QuizScore {
   passed: boolean;
   date: string;
   certification?: string;
+  /** "exam" = practice bank, "ai" = generated. Absent on scores saved before v3. */
+  source?: "exam" | "ai";
 }
 
 export interface QuizStats {
@@ -400,8 +438,8 @@ export function addBookmark(sessionId: string, messageId: string, content: strin
   return bookmark;
 }
 
-export function removeBookmark(id: string): void {
-  const bookmarks = getBookmarks().filter((b) => b.id !== id);
+export function removeBookmark(messageId: string): void {
+  const bookmarks = getBookmarks().filter((b) => b.messageId !== messageId);
   writeJSON(BOOKMARKS_KEY, bookmarks);
 }
 
@@ -411,10 +449,12 @@ export function isBookmarked(messageId: string): boolean {
 
 // ---------- utility ----------
 
+/** Delete every conversation and saved answer. Quiz scores are kept. */
 export function clearAllData(): void {
   if (typeof window === "undefined") return;
   const keys = Object.keys(localStorage).filter(
-    (k) => k === SESSIONS_KEY || k.startsWith(MESSAGES_PREFIX)
+    (k) => k === SESSIONS_KEY || k === BOOKMARKS_KEY || k.startsWith(MESSAGES_PREFIX)
   );
   keys.forEach((k) => localStorage.removeItem(k));
+  emitChange();
 }
