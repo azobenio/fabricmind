@@ -9,7 +9,7 @@ Ask questions, get cited answers from official docs.
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](LICENSE)
 
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Next.js](https://img.shields.io/badge/Next.js_14-000?style=flat-square&logo=next.js)](https://nextjs.org)
+[![Next.js](https://img.shields.io/badge/Next.js_16-000?style=flat-square&logo=next.js)](https://nextjs.org)
 [![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com)
 [![OpenAI](https://img.shields.io/badge/GPT--4o-412991?style=flat-square&logo=openai&logoColor=white)](https://openai.com)
 [![Cohere](https://img.shields.io/badge/Cohere_Rerank-FF6F00?style=flat-square)](https://cohere.com)
@@ -37,7 +37,7 @@ Fabric Docs (250+ pages)
     ↓
 Supabase pgvector (258 docs, 9 categories)
     ↓
-User Question → Embedding → Vector Search → Re-rank (Cohere) → GPT-4o → Cited Answer
+User Question → Embedding → Vector Search → Re-rank (Cohere) → LLM (Gemini, GPT-4o fallback) → Cited Answer
 ```
 
 ## 🛠️ Tech Stack
@@ -47,9 +47,9 @@ User Question → Embedding → Vector Search → Re-rank (Cohere) → GPT-4o �
 | Vector DB | Supabase (pgvector) |
 | Embeddings | OpenAI `text-embedding-3-small` |
 | Re-ranking | Cohere `rerank-english-v3.0` |
-| LLM | GPT-4o |
+| LLM | Gemini Flash, automatic fallback to GPT-4o |
 | API | FastAPI (Python) |
-| Frontend | Next.js 14 (React, TypeScript) |
+| Frontend | Next.js 16 (React 19, TypeScript, Tailwind CSS 4) |
 | Deploy | Render (API) + Vercel (Frontend) |
 
 ## 📁 Project Structure
@@ -61,7 +61,7 @@ fabricmind/
 │   ├── routes/             # chat, history, filters, feedback
 │   ├── services/           # retriever, reranker, LLM
 │   └── models/             # Pydantic schemas
-├── frontend/               # Next.js 14 app
+├── frontend/               # Next.js 16 app
 │   ├── app/                # Pages + layout + global styles
 │   ├── components/         # ChatWindow, MessageBubble, SourceCard, etc.
 │   ├── lib/                # Typed API client

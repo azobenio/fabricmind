@@ -9,21 +9,21 @@ Les utilisateurs posent des questions et obtiennent des reponses citees depuis l
 
 ## Stack technique
 - **API** : FastAPI (Python) — deploye sur Render
-- **Frontend** : Next.js 14 (React, TypeScript) — deploye sur Vercel
+- **Frontend** : Next.js 16 (React 19, TypeScript, Tailwind CSS 4) — deploye sur Vercel
 - **Vector DB** : Supabase (pgvector) — 258 docs, 9 categories
 - **Embeddings** : OpenAI `text-embedding-3-small`
 - **Re-ranking** : Cohere `rerank-english-v3.0`
-- **LLM** : GPT-4o
+- **LLM** : Gemini Flash (`GOOGLE_MODEL`, `GOOGLE_THINKING_LEVEL`), repli automatique sur GPT-4o
 
 ## Architecture
 ```
 Fabric Docs (250+ pages) -> scraping + chunking -> embeddings -> Supabase pgvector
-User Question -> Embedding -> Vector Search -> Re-rank (Cohere) -> GPT-4o -> Cited Answer
+User Question -> Embedding -> Vector Search -> Re-rank (Cohere) -> LLM (Gemini, repli GPT-4o) -> Cited Answer
 ```
 
 ## Structure
 - `api/` : Backend FastAPI (routes, services, models)
-- `frontend/` : Next.js 14 (app, components, lib)
+- `frontend/` : Next.js 16 (app, components, hooks, lib)
 - `ingestion/` : Pipeline data (scraper, chunker, embedder)
 - `supabase/` : Schema SQL + fonctions RPC
 
